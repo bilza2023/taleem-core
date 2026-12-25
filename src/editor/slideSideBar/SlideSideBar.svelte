@@ -210,15 +210,20 @@
 </div>
 
 <style>
-  .sidebar {
-    width:100%;
-    height:100%;
-    display:flex;
-    flex-direction:column;
-    background:#171717;
-    color:#e5e5e5;
-  }
+ .sidebar {
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
 
+.slide-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
   .header {
     display:flex;
     justify-content:space-between;
@@ -231,13 +236,6 @@
 
   .count { color:#999; font-size:12px; }
 
-  .slide-list {
-    display:flex;
-    flex-direction:column;
-    gap:12px;
-    padding:10px;
-    overflow-y:auto;
-  }
 
   button {
     width:100%;
