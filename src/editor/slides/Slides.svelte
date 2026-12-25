@@ -1,149 +1,143 @@
 
 <script>
-	import { onDestroy, onMount } from 'svelte';
-	import SlideAdapter from './SlideAdapter.svelte';
+  import { createEventDispatcher, onDestroy, onMount } from 'svelte';
+  import SlideAdapter from './SlideAdapter.svelte';
 
-	export let deck = { slides: [] };
-	export let currentSlideIndex = -1;
-	export let imagesList = async () => [];
+  export let deck = { slides: [] };
+  export let currentSlideIndex = -1;
+  export let imagesList = async () => [];
 
-	let images = [];
-	let previousSlideIndex = currentSlideIndex;
+  const dispatch = createEventDispatcher();
 
-	let viewMode = 'editor';
-	let previewTime = 0;
-	let playing = false;
-	let previewTimer;
+  let images = [];
+  let previousSlideIndex = currentSlideIndex;
 
-	$: currentSlide = deck.slides?.[currentSlideIndex] ?? null;
-	$: background = deck?.background ?? {};
-	$: backgroundImageUrl = images.find(
-		image => image.slug === background.backgroundImage
-	)?.url ?? '';
+  let viewMode = 'player';
+  let previewTime = 0;
+  let playing = false;
+  let previewTimer;
 
-	onMount(async () => {
-		try {
-			images = await imagesList();
-		} catch (error) {
-			console.error('Slides: unable to load images', error);
-		}
-	});
+  $: currentSlide = deck?.slides?.[currentSlideIndex] ?? null;
+  $: background = deck?.background ?? {};
+  $: backgroundImageUrl = images.find(
+    image => image.slug === background.backgroundImage
+  )?.url ?? '';
 
-	$: if (currentSlideIndex !== previousSlideIndex) {
-		previousSlideIndex = currentSlideIndex;
-		stopPreview();
-		previewTime = 0;
-		if (viewMode === 'player') startPreview();
-	}
+  onMount(async () => {
+    try {
+      images = await imagesList();
+    } catch (error) {
+      console.error('Slides: unable to load images', error);
+    }
+  });
 
-	function updateCurrentSlide(event) {
-		const { object, property, value } = event.detail;
+  $: if (currentSlideIndex !== previousSlideIndex) {
+    previousSlideIndex = currentSlideIndex;
+    stopPreview();
+    previewTime = 0;
+    if (viewMode === 'player') startPreview();
+  }
 
-		const slides = [...(deck.slides ?? [])];
-		const slide = slides[currentSlideIndex];
+  function handleUpdate(event) {
+    dispatch('update', {
+      index: currentSlideIndex,
+      slide: event.detail
+    });
+  }
 
-		if (!slide) return;
+  function handleSetMode(event) {
+    dispatch('setMode', event.detail);
+  }
 
-		slides[currentSlideIndex] = {
-			...slide,
-			data: slide.data.map(item =>
-				item === object
-					? { ...item, [property]: value }
-					: item
-			)
-		};
+  function stopPreview() {
+    clearInterval(previewTimer);
+    previewTimer = null;
+    playing = false;
+  }
 
-		deck = { ...deck, slides };
-	}
+  function startPreview() {
+    if (playing) return;
+    playing = true;
+    previewTimer = setInterval(() => {
+      previewTime += 1;
+    }, 1000);
+  }
 
-	function stopPreview() {
-		clearInterval(previewTimer);
-		previewTimer = null;
-		playing = false;
-	}
+  function restartPreview() {
+    stopPreview();
+    previewTime = 0;
+    startPreview();
+  }
 
-	function startPreview() {
-		if (playing) return;
-		playing = true;
-		previewTimer = setInterval(() => {
-			previewTime += 1;
-		}, 1000);
-	}
+  function showEditor() {
+    stopPreview();
+    viewMode = 'editor';
+    previewTime = 0;
+  }
 
-	function restartPreview() {
-		stopPreview();
-		previewTime = 0;
-		startPreview();
-	}
+  function showPlayer() {
+    stopPreview();
+    previewTime = 0;
+    viewMode = 'player';
+    startPreview();
+  }
 
-	function showEditor() {
-		stopPreview();
-		viewMode = 'editor';
-		previewTime = 0;
-	}
+  function togglePlayback() {
+    if (playing) stopPreview();
+    else startPreview();
+  }
 
-	function showPlayer() {
-		stopPreview();
-		previewTime = 0;
-		viewMode = 'player';
-		startPreview();
-	}
-
-	function togglePlayback() {
-		if (playing) stopPreview();
-		else startPreview();
-	}
-
-	onDestroy(stopPreview);
+  onDestroy(stopPreview);
 </script>
 
 <div class="slides">
-	<div class="toolbar">
-		<div class="view-switch">
-			<button class:active={viewMode === 'editor'} on:click={showEditor}>Editor</button>
-			<button class:active={viewMode === 'player'} on:click={showPlayer}>Preview</button>
-		</div>
+  <div class="toolbar">
+    <div class="view-switch">
+      <button class:active={viewMode === 'editor'} on:click={showEditor}>Editor</button>
+      <button class:active={viewMode === 'player'} on:click={showPlayer}>Preview</button>
+    </div>
 
-		{#if viewMode === 'player'}
-			<div class="playback">
-				<span>{previewTime}s</span>
-				<button on:click={togglePlayback}>{playing ? 'Pause' : 'Play'}</button>
-				<button on:click={restartPreview}>Restart</button>
-			</div>
-		{/if}
-	</div>
+    {#if viewMode === 'player'}
+      <div class="playback">
+        <span>{previewTime}s</span>
+        <button on:click={togglePlayback}>{playing ? 'Pause' : 'Play'}</button>
+        <button on:click={restartPreview}>Restart</button>
+      </div>
+    {/if}
+  </div>
 
-	<div class="workspace">
-		{#if currentSlide}
-			<SlideAdapter
-				slide={currentSlide}
-				{viewMode}
-				currentTime={previewTime}
-				width={1280}
-				height={720}
-				{background}
-				{backgroundImageUrl}
-				theme={{
-					text:'#e5e5e5',
-					panel:'#202938',
-					border:'#35445b',
-					accent:'#60a5fa'
-				}}
-				on:update={updateCurrentSlide}
-			/>
-		{:else}
-			<div class="empty">Select a slide to begin editing.</div>
-		{/if}
-	</div>
+  <div class="workspace">
+    {#if currentSlide}
+      <SlideAdapter
+        slide={currentSlide}
+        {viewMode}
+        currentTime={previewTime}
+        width={1280}
+        height={720}
+        {background}
+        {backgroundImageUrl}
+        theme={{
+          text:'#e5e5e5',
+          panel:'#202938',
+          border:'#35445b',
+          accent:'#60a5fa'
+        }}
+        on:update={handleUpdate}
+        on:setMode={handleSetMode}
+      />
+    {:else}
+      <div class="empty">Select a slide to begin editing.</div>
+    {/if}
+  </div>
 </div>
 
 <style>
-	.slides { width:100%; height:100%; min-height:0; display:flex; flex-direction:column; background:#171717; color:#e5e5e5; }
-	.toolbar { display:flex; align-items:center; justify-content:space-between; padding:10px 14px; background:#202020; border-bottom:1px solid #333; }
-	.view-switch,.playback { display:flex; align-items:center; gap:8px; }
-	button { padding:7px 14px; background:#292929; color:#ccc; border:1px solid #444; border-radius:5px; cursor:pointer; }
-	button:hover { background:#383838; }
-	button.active { background:#263b56; border-color:#60a5fa; color:white; }
-	.workspace { flex:1; min-height:0; display:flex; align-items:center; justify-content:center; padding:20px; overflow:auto; }
-	.empty { color:#888; font-size:14px; }
+  .slides { width:100%; height:100%; min-height:0; display:flex; flex-direction:column; background:#171717; color:#e5e5e5; }
+  .toolbar { display:flex; align-items:center; justify-content:space-between; padding:10px 14px; background:#202020; border-bottom:1px solid #333; }
+  .view-switch,.playback { display:flex; align-items:center; gap:8px; }
+  button { padding:7px 14px; background:#292929; color:#ccc; border:1px solid #444; border-radius:5px; cursor:pointer; }
+  button:hover { background:#383838; }
+  button.active { background:#263b56; border-color:#60a5fa; color:white; }
+  .workspace { flex:1; min-height:0; display:flex; align-items:center; justify-content:center; padding:20px; overflow:auto; }
+  .empty { color:#888; font-size:14px; }
 </style>

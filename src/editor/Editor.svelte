@@ -1,9 +1,12 @@
 
+<svelte:options runes={false} />
+
 <script>
   import Nav from './components/Nav.svelte';
   import Slides from './slides/Slides.svelte';
   import SlideSideBar from './slideSideBar/SlideSideBar.svelte';
   import RightBar from './rightBar/RightBar.svelte';
+  import AssetAssignment from './components/AssetAssignment.svelte';
   import { slideFactory } from '../../core/index.js';
 
   export let deck = { slides: [] };
@@ -11,13 +14,55 @@
   export let onExport = () => {};
   export let imagesList = async () => [];
 
+  $: if ((deck?.slides?.length ?? 0) > 0 && currentSlideIndex < 0) {
+    currentSlideIndex = 0;
+  }
+
+  $: currentSlide = deck?.slides?.[currentSlideIndex] ?? null;
+
+  let mode = 'edit';
+  let availableAssets = [];
+  let rightBarVisible = true;
   let editorFocus = 'center';
   let leftRegion;
   let centerRegion;
   let rightRegion;
-
   let leftWidth = 220;
   let resizing = false;
+
+  function setMode(value) {
+    if (value === 'media') loadAssets();
+    mode = value;
+  }
+
+  async function loadAssets() {
+    try {
+      availableAssets = await imagesList();
+    } catch (error) {
+      console.error('Unable to load assets:', error);
+      availableAssets = [];
+    }
+  }
+
+  function handleAssetUpdate(event) {
+    if (!Number.isInteger(currentSlideIndex) || !deck?.slides?.[currentSlideIndex]) return;
+    const slides = [...deck.slides];
+    slides[currentSlideIndex] = event.detail;
+    deck = { ...deck, slides };
+  }
+
+  function handleSlideUpdate(event) {
+    const { index, slide } = event.detail;
+    if (!Number.isInteger(index) || !deck?.slides?.[index] || !slide) return;
+    const slides = [...deck.slides];
+    slides[index] = slide;
+    deck = { ...deck, slides };
+  }
+
+  function toggleRightBar() {
+    rightBarVisible = !rightBarVisible;
+    if (!rightBarVisible && editorFocus === 'right') setFocus('center');
+  }
 
   function setFocus(area) {
     editorFocus = area;
@@ -30,7 +75,7 @@
   }
 
   function handleKeydown(event) {
-    if (!event.altKey || event.ctrlKey || event.shiftKey) return;
+    if (mode !== 'edit' || !event.altKey || event.ctrlKey || event.shiftKey) return;
     const areas = { '1': 'left', '2': 'center', '3': 'right' };
     const area = areas[event.key];
     if (!area) return;
@@ -47,7 +92,7 @@
 
   function resizePanel(event) {
     if (!resizing) return;
-    const workspace = event.currentTarget.getBoundingClientRect();
+    const workspace = event.currentTarget.parentElement.getBoundingClientRect();
     leftWidth = Math.max(160, Math.min(420, event.clientX - workspace.left));
   }
 
@@ -87,133 +132,96 @@
   }
 </script>
 
-<svelte:window on:keydown={handleKeydown} />
+<svelte:window on:keydown={handleKeydown}/>
 
 <div class="editor">
-  <Nav add={addSlide} onDownload={downloadDeck} onSave={saveDeck} />
+  <Nav add={addSlide} onDownload={downloadDeck} onSave={saveDeck} onToggleRightBar={toggleRightBar}/>
 
-  <div class="editor-workspace" style={`--left-width: ${leftWidth}px`}>
-    <div
-      bind:this={leftRegion}
-      class="region left"
-      class:focused={editorFocus === 'left'}
-      role="region"
-      aria-label="Slide sidebar"
-      tabindex="0"
-      on:click={() => setFocus('left')}
-      on:focusin={() => setFocus('left')}
-    >
-      <SlideSideBar bind:deck bind:currentSlideIndex {imagesList}/>
+  {#if mode === 'media'}
+    <div class="media-workspace">
+      <AssetAssignment
+        slide={currentSlide}
+        assets={availableAssets}
+        on:update={handleAssetUpdate}
+        on:close={() => setMode('edit')}
+      />
     </div>
+  {:else}
+    <div class="editor-workspace" class:right-hidden={!rightBarVisible} style={`--left-width:${leftWidth}px`}>
+      <div
+        bind:this={leftRegion}
+        class="region left"
+        class:focused={editorFocus === 'left'}
+        role="region"
+        aria-label="Slide sidebar"
+        tabindex="0"
+        on:click={() => setFocus('left')}
+        on:focusin={() => setFocus('left')}
+      >
+        <SlideSideBar bind:deck bind:currentSlideIndex {imagesList}/>
+      </div>
 
-    <div
-      class="resize-handle"
-      class:resizing
-      role="separator"
-      aria-orientation="vertical"
-      aria-label="Resize slide sidebar"
-      on:pointerdown={startResize}
-      on:pointermove={resizePanel}
-      on:pointerup={stopResize}
-      on:pointercancel={stopResize}
-    ></div>
+      <div
+        class="resize-handle"
+        class:resizing
+        role="separator"
+        aria-orientation="vertical"
+        aria-label="Resize slide sidebar"
+        on:pointerdown={startResize}
+        on:pointermove={resizePanel}
+        on:pointerup={stopResize}
+        on:pointercancel={stopResize}
+      ></div>
 
-    <div
-      bind:this={centerRegion}
-      class="region center"
-      class:focused={editorFocus === 'center'}
-      role="region"
-      aria-label="Slide workspace"
-      tabindex="0"
-      on:click={() => setFocus('center')}
-      on:focusin={() => setFocus('center')}
-    >
-      <Slides bind:deck bind:currentSlideIndex {imagesList}/>
+      <div
+        bind:this={centerRegion}
+        class="region center"
+        class:focused={editorFocus === 'center'}
+        role="region"
+        aria-label="Slide workspace"
+        tabindex="0"
+        on:click={() => setFocus('center')}
+        on:focusin={() => setFocus('center')}
+      >
+        <Slides
+          {deck}
+          bind:currentSlideIndex
+          {imagesList}
+          on:update={handleSlideUpdate}
+          on:setMode={(event) => setMode(event.detail)}
+        />
+      </div>
+
+      {#if rightBarVisible}
+        <div
+          bind:this={rightRegion}
+          class="region right"
+          class:focused={editorFocus === 'right'}
+          role="region"
+          aria-label="Right sidebar"
+          tabindex="0"
+          on:click={() => setFocus('right')}
+          on:focusin={() => setFocus('right')}
+        >
+          <RightBar bind:deck {imagesList}/>
+        </div>
+      {/if}
     </div>
-
-    <div
-      bind:this={rightRegion}
-      class="region right"
-      class:focused={editorFocus === 'right'}
-      role="region"
-      aria-label="Right sidebar"
-      tabindex="0"
-      on:click={() => setFocus('right')}
-      on:focusin={() => setFocus('right')}
-    >
-      <RightBar bind:deck {imagesList}/>
-    </div>
-  </div>
-
-  <div class="focus-indicator">Focus: {editorFocus}</div>
+    <div class="focus-indicator">Focus: {editorFocus}</div>
+  {/if}
 </div>
 
 <style>
-  * { box-sizing: border-box; }
-
-  .editor {
-    width: 100%;
-    height: 100vh;
-    min-height: 0;
-    margin: 0;
-    padding: 0;
-    background: #171717;
-    color: #e5e5e5;
-    font-family: system-ui, sans-serif;
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-  }
-
-  .editor-workspace {
-    display: grid;
-    grid-template-columns: var(--left-width) 5px minmax(0, 1fr) 280px;
-    flex: 1;
-    min-height: 0;
-    overflow: hidden;
-  }
-
-  .region {
-    min-width: 0;
-    min-height: 0;
-    height: 100%;
-    outline: none;
-    overflow: hidden;
-    border: 1px solid transparent;
-  }
-
-  .region.left { border-right-color: #333; }
-  .region.right { border-left-color: #333; }
-
-  .region.focused {
-    border-color: rgba(96, 165, 250, .45);
-    box-shadow: inset 0 0 0 1px rgba(96, 165, 250, .12);
-  }
-
-  .resize-handle {
-    cursor: col-resize;
-    background: #292929;
-    position: relative;
-    z-index: 5;
-    touch-action: none;
-  }
-
-  .resize-handle:hover,
-  .resize-handle.resizing {
-    background: #60a5fa;
-  }
-
-  .focus-indicator {
-    position: fixed;
-    bottom: 8px;
-    left: 50%;
-    transform: translateX(-50%);
-    background: #292929;
-    color: #aaa;
-    padding: 5px 12px;
-    border-radius: 5px;
-    font-size: 11px;
-    pointer-events: none;
-    z-index: 100;
-  }
+  *{box-sizing:border-box}
+  .editor{width:100%;height:100vh;min-height:0;margin:0;padding:0;background:#171717;color:#e5e5e5;font-family:system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+  .editor-workspace{display:grid;grid-template-columns:var(--left-width) 5px minmax(0,1fr) 280px;flex:1;min-height:0;overflow:hidden}
+  .editor-workspace.right-hidden{grid-template-columns:var(--left-width) 5px minmax(0,1fr) 0}
+  .media-workspace{flex:1;min-height:0;overflow:hidden}
+  .region{min-width:0;min-height:0;height:100%;outline:none;overflow:hidden;border:1px solid transparent}
+  .region.left{border-right-color:#333}
+  .region.right{border-left-color:#333}
+  .region.focused{border-color:rgba(96,165,250,.45);box-shadow:inset 0 0 0 1px rgba(96,165,250,.12)}
+  .resize-handle{cursor:col-resize;background:#292929;position:relative;z-index:5;touch-action:none}
+  .resize-handle:hover,.resize-handle.resizing{background:#60a5fa}
+  .focus-indicator{position:fixed;bottom:8px;left:50%;transform:translateX(-50%);background:#292929;color:#aaa;padding:5px 12px;border-radius:5px;font-size:11px;pointer-events:none;z-index:100}
 </style>

@@ -1,36 +1,42 @@
 
 <script>
-  import ImagePicker from "../components/ImagePicker.svelte";
-  import { ContentType } from "$lib/taleem-player/enums";
+  import { createEventDispatcher } from 'svelte';
+  import ImagePicker from '../../components/ImagePicker.svelte';
+  import { ContentTypes } from '../../../../core/index.js';
 
-  export let slide;
+  const dispatch = createEventDispatcher();
+  export let slide = {};
   export let runningTime = 0;
-  export let onChange = () => {};
 
-  const C = ContentType;
-  const layouts = ["text-top", "text-bottom"];
+  const C = ContentTypes;
+  const layouts = ['text-top', 'text-bottom'];
 
-  function update(patch) {
-    const next = { ...slide, ...patch };
-    slide = next;
-    onChange(next);
+  $: data = Array.isArray(slide?.data) ? slide.data : [];
+
+  function emitUpdate(patch) {
+    if (!slide) return;
+    dispatch('update', { ...slide, ...patch });
   }
 
   function updateItem(index, patch) {
-    update({ data: slide.data.map((item, i) => i === index ? { ...item, ...patch } : item) });
+    emitUpdate({
+      data: data.map((item, i) => i === index ? { ...item, ...patch } : item)
+    });
   }
 
   function addItem(name) {
-    if (slide.data.some(item => item.name === name)) return;
-    update({ data: [...slide.data, { name, content: "", showAt: slide.start ?? 0 }] });
+    if (data.some(item => item.name === name)) return;
+    emitUpdate({
+      data: [...data, { name, content: '', showAt: slide?.start ?? runningTime ?? 0 }]
+    });
   }
 
   function removeItem(index) {
-    update({ data: slide.data.filter((_, i) => i !== index) });
+    emitUpdate({ data: data.filter((_, i) => i !== index) });
   }
 
   function has(name) {
-    return slide.data.some(item => item.name === name);
+    return data.some(item => item.name === name);
   }
 
   function useImage(index, slug) {
@@ -45,32 +51,32 @@
 <div class="editor">
   <div class="toolbar">
     <label>Layout</label>
-    <select value={slide.layout ?? "text-top"} on:change={e => update({ layout: e.currentTarget.value })}>
+    <select value={slide?.layout ?? 'text-top'} on:change={e => emitUpdate({ layout: e.currentTarget.value })}>
       {#each layouts as layout}
         <option value={layout}>{layout}</option>
       {/each}
     </select>
   </div>
 
-  {#each slide.data as item, i}
+  {#each data as item, i (i)}
     <section class="item">
       <header>
         <strong>{item.name}</strong>
         <div class="item-controls">
           <span class="show-label">Show</span>
           <input class="time" type="number" min="0" step="0.1"
-            value={item.showAt ?? slide.start ?? 0}
-            on:input={e => updateItem(i, { showAt: Number(e.currentTarget.value) })}/>
+            value={item.showAt ?? slide?.start ?? 0}
+            on:input={e => updateItem(i, { showAt: Number(e.currentTarget.value) || 0 })}/>
           <button type="button" class="time-button" title="Use Current Time" on:click={() => setShowAt(i)}>⏱</button>
           <button type="button" class="remove" on:click={() => removeItem(i)}>Remove</button>
         </div>
       </header>
 
       {#if item.name === C.IMAGE}
-        <ImagePicker value={item.content} onUse={slug => useImage(i, slug)}/>
+        <ImagePicker value={item.content ?? ''} onUse={slug => useImage(i, slug)}/>
       {:else}
-        <label>{item.name === C.TITLE ? "Title" : "Caption"}</label>
-        <textarea rows="2" value={item.content}
+        <label>{item.name === C.TITLE ? 'Title' : 'Caption'}</label>
+        <textarea rows="2" value={item.content ?? ''}
           on:input={e => updateItem(i, { content: e.currentTarget.value })}></textarea>
       {/if}
     </section>

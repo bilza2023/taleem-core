@@ -1,187 +1,180 @@
 
 <script>
-	import ImagePicker from "../components/ImagePicker.svelte";
-	import { ContentType } from "$lib/taleem-player/enums";
-	import { EqLineType } from "$lib/taleem-player/enums/EqLineType.js";
-import EqJsonPaste from "../components/EqJsonPaste.svelte";
-	export let slide;
+  import { createEventDispatcher } from 'svelte';
+  import ImagePicker from '../../components/ImagePicker.svelte';
+  import EqJsonPaste from '../../components/EqJsonPaste.svelte';
+  import { ContentTypes } from '../../../../core/index.js';
 
-	const lineTypes = [EqLineType.HEADING, EqLineType.TEXT, EqLineType.MATH];
-	const sidePanelTypes = [ContentType.TEXT, ContentType.MATH, ContentType.IMAGE];
+  const dispatch = createEventDispatcher();
+  export let slide = {};
 
-	let spOpen = new Set();
+  const lineTypes = ['heading', 'text', 'math'];
+  const sidePanelTypes = [ContentTypes.TEXT, ContentTypes.MATH, ContentTypes.IMAGE];
 
-	function toggleSp(line) {
-		const next = new Set(spOpen);
-		if (next.has(line)) next.delete(line);
-		else next.add(line);
-		spOpen = next;
-	}
+  let spOpen = new Set();
 
-	function refresh() {
-		slide.data = [...slide.data];
-	}
+  $: data = Array.isArray(slide?.data) ? slide.data : [];
 
-	function addLine(name, index = slide.data.length) {
-		const lines = [...(slide.data ?? [])];
-		lines.splice(index, 0, {
-			name,
-			content: "",
-			showAt: slide.start ?? 0,
-			spItems: []
-		});
-		slide.data = lines;
-	}
+  function emitUpdate(updatedData) {
+    dispatch('update', { ...slide, data: updatedData });
+  }
 
-	function moveLine(index, direction) {
-		const lines = [...slide.data];
-		const target = index + direction;
-		if (target < 0 || target >= lines.length) return;
-		[lines[index], lines[target]] = [lines[target], lines[index]];
-		slide.data = lines;
-	}
+  function addLine(name, index = data.length) {
+    const lines = [...data];
+    lines.splice(index, 0, {
+      name, content: '', showAt: slide?.start ?? 0, spItems: []
+    });
+    emitUpdate(lines);
+  }
 
-	function deleteLine(line) {
-		if (slide.data.length <= 1) return;
-		slide.data = slide.data.filter(item => item !== line);
-		const next = new Set(spOpen);
-		next.delete(line);
-		spOpen = next;
-	}
+  function updateLine(index, patch) {
+    emitUpdate(data.map((line, i) => i === index ? { ...line, ...patch } : line));
+  }
 
-	function addSpItem(line, name) {
-		line.spItems = [...(line.spItems ?? []), { name, content: "" }];
-		refresh();
-	}
+  function moveLine(index, direction) {
+    const target = index + direction;
+    if (target < 0 || target >= data.length) return;
+    const lines = [...data];
+    [lines[index], lines[target]] = [lines[target], lines[index]];
+    emitUpdate(lines);
+  }
 
-	function deleteSpItem(line, item) {
-		line.spItems = (line.spItems ?? []).filter(entry => entry !== item);
-		refresh();
-	}
+  function deleteLine(index) {
+    if (data.length <= 1) return;
+    emitUpdate(data.filter((_, i) => i !== index));
+    const next = new Set([...spOpen].filter(i => i !== index).map(i => i > index ? i - 1 : i));
+    spOpen = next;
+  }
 
-	function useSidePanelImage(line, item, slug) {
-		item.content = slug;
-		refresh();
-	}
+  function toggleSp(index) {
+    const next = new Set(spOpen);
+    next.has(index) ? next.delete(index) : next.add(index);
+    spOpen = next;
+  }
+
+  function updateSpItem(lineIndex, itemIndex, patch) {
+    updateLine(lineIndex, {
+      spItems: (data[lineIndex]?.spItems ?? []).map((item, i) =>
+        i === itemIndex ? { ...item, ...patch } : item
+      )
+    });
+  }
+
+  function addSpItem(lineIndex, name) {
+    const items = data[lineIndex]?.spItems ?? [];
+    updateLine(lineIndex, { spItems: [...items, { name, content: '' }] });
+  }
+
+  function deleteSpItem(lineIndex, itemIndex) {
+    const items = data[lineIndex]?.spItems ?? [];
+    updateLine(lineIndex, { spItems: items.filter((_, i) => i !== itemIndex) });
+  }
+
+  function pasteUpdate(event) {
+    if (event.detail) dispatch('update', event.detail);
+  }
 </script>
 
 <div class="eq-editor">
-    <EqJsonPaste {slide}/>
-	{#each slide.data ?? [] as line, i}
-		<section class:alternate={i % 2 === 1} class="eq-line">
-			<div class="line-header">
-				<div class="line-title">
-					<span class="line-number">{String(i + 1).padStart(2, "0")}</span>
-					<select class="line-type" bind:value={line.name}>
-						{#each lineTypes as type}
-							<option value={type}>{type}</option>
-						{/each}
-					</select>
-				</div>
+  <EqJsonPaste {slide} on:update={pasteUpdate}/>
 
-				<div class="line-actions">
-					<button type="button" title="Move up" on:click={() => moveLine(i, -1)} disabled={i === 0}>↑</button>
-					<button type="button" title="Move down" on:click={() => moveLine(i, 1)} disabled={i === slide.data.length - 1}>↓</button>
-					<button type="button" class="insert" title="Insert before" on:click={() => addLine(line.name, i)}>+ Before</button>
-					<button type="button" class="insert" title="Insert after" on:click={() => addLine(line.name, i + 1)}>+ After</button>
-					<button type="button" class="remove" title="Delete line" on:click={() => deleteLine(line)} disabled={slide.data.length <= 1}>✕</button>
-				</div>
-			</div>
+  {#each data as line, i (i)}
+    <section class="eq-line">
+      <div class="line-header">
+        <div class="line-title">
+          <span class="line-number">{String(i + 1).padStart(2, '0')}</span>
+          <select value={line.name} on:change={e => updateLine(i, { name: e.currentTarget.value })}>
+            {#each lineTypes as type}
+              <option value={type}>{type}</option>
+            {/each}
+          </select>
+        </div>
 
-			<div class="line-content">
-				<textarea bind:value={line.content} placeholder="Enter equation or line content..." rows="2"></textarea>
-			</div>
+        <div class="line-actions">
+          <button title="Move up" disabled={i === 0} on:click={() => moveLine(i, -1)}>↑</button>
+          <button title="Move down" disabled={i === data.length - 1} on:click={() => moveLine(i, 1)}>↓</button>
+          <button on:click={() => addLine(line.name, i)}>+ Before</button>
+          <button on:click={() => addLine(line.name, i + 1)}>+ After</button>
+          <button class="remove" title="Delete line" disabled={data.length <= 1} on:click={() => deleteLine(i)}>✕</button>
+        </div>
+      </div>
 
-			<div class="line-footer">
-				<div class="side-heading">
-					<button type="button" class="toggle" on:click={() => toggleSp(line)}>
-						{spOpen.has(line) ? "▾" : "▸"}
-					</button>
-					<button type="button" class="side-label" on:click={() => toggleSp(line)}>
-						Side Panel
-						<span>{line.spItems?.length ?? 0}</span>
-					</button>
-				</div>
+      <textarea rows="2" value={line.content ?? ''} placeholder="Enter equation or line content..."
+        on:input={e => updateLine(i, { content: e.currentTarget.value })}></textarea>
 
-				<label class="show-at">
-					Show at
-					<input class="time" type="number" min="0" step="0.1" bind:value={line.showAt}/>
-				</label>
-			</div>
+      <div class="line-footer">
+        <button class="side-label" on:click={() => toggleSp(i)}>
+          {spOpen.has(i) ? '▾' : '▸'} Side Panel ({line.spItems?.length ?? 0})
+        </button>
+        <label class="show-at">
+          Show at
+          <input type="number" min="0" step="0.1" value={line.showAt ?? 0}
+            on:input={e => updateLine(i, { showAt: Number(e.currentTarget.value) || 0 })}/>
+        </label>
+      </div>
 
-			{#if spOpen.has(line)}
-				<div class="side-panel">
-					{#each line.spItems ?? [] as item}
-						<div class="side-item">
-							<select class="side-type" bind:value={item.name}>
-								{#each sidePanelTypes as type}
-									<option value={type}>{type}</option>
-								{/each}
-							</select>
+      {#if spOpen.has(i)}
+        <div class="side-panel">
+          {#each line.spItems ?? [] as item, j (j)}
+            <div class="side-item">
+              <select value={item.name} on:change={e => updateSpItem(i, j, { name: e.currentTarget.value })}>
+                {#each sidePanelTypes as type}
+                  <option value={type}>{type}</option>
+                {/each}
+              </select>
 
-							{#if item.name === ContentType.IMAGE}
-								<div class="side-image">
-									<ImagePicker value={item.content} onUse={(slug) => useSidePanelImage(line, item, slug)}/>
-								</div>
-							{:else}
-								<input class="side-content" bind:value={item.content} placeholder="Enter content..."/>
-							{/if}
+              {#if item.name === ContentTypes.IMAGE}
+                <div class="side-image">
+                  <ImagePicker value={item.content ?? ''} onUse={slug => updateSpItem(i, j, { content: slug })}/>
+                </div>
+              {:else}
+                <input class="side-content" value={item.content ?? ''}
+                  placeholder="Enter content..."
+                  on:input={e => updateSpItem(i, j, { content: e.currentTarget.value })}/>
+              {/if}
 
-							<button class="remove" type="button" title="Remove item" on:click={() => deleteSpItem(line, item)}>✕</button>
-						</div>
-					{/each}
+              <button class="remove" title="Remove item" on:click={() => deleteSpItem(i, j)}>✕</button>
+            </div>
+          {/each}
 
-					<div class="side-actions">
-						{#each sidePanelTypes as type}
-							<button type="button" on:click={() => addSpItem(line, type)}>+ {type}</button>
-						{/each}
-					</div>
-				</div>
-			{/if}
-		</section>
-	{/each}
+          <div class="side-actions">
+            {#each sidePanelTypes as type}
+              <button on:click={() => addSpItem(i, type)}>+ {type}</button>
+            {/each}
+          </div>
+        </div>
+      {/if}
+    </section>
+  {/each}
 
-	<div class="add-lines">
-		<strong>Add line:</strong>
-		{#each lineTypes as type}
-			<button type="button" on:click={() => addLine(type)}>+ {type}</button>
-		{/each}
-	</div>
+  <div class="add-lines">
+    <strong>Add line:</strong>
+    {#each lineTypes as type}
+      <button on:click={() => addLine(type)}>+ {type}</button>
+    {/each}
+  </div>
 </div>
 
 <style>
-	.eq-editor{display:flex;flex-direction:column;gap:8px}
-	.eq-line{padding:8px 10px;border:1px solid #304766;border-left:3px solid #4776a5;border-radius:6px;background:#14243b;display:flex;flex-direction:column;gap:6px}
-	.eq-line.alternate{background:#192b44;border-left-color:#6591b8}
-	.line-header{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
-	.line-title{display:flex;align-items:center;gap:8px}
-	.line-number{font-size:12px;font-weight:700;color:#8ebbea;letter-spacing:.5px}
-	.line-type{width:auto;max-width:115px;font-size:11px;font-weight:600}
-	.line-actions{display:flex;align-items:center;gap:4px}
-	.line-actions button{min-width:27px}
-	.line-actions .insert{color:#a8d5ff;border-color:#365c82}
-	.line-content textarea{width:100%;min-height:38px;resize:vertical;font-family:monospace;font-size:13px;line-height:1.5}
-	.line-footer{display:flex;align-items:center;justify-content:space-between;gap:8px}
-	.side-heading{display:flex;align-items:center;gap:3px}
-	.side-label{border:0;background:transparent;font-weight:600;color:#a9c9e8}
-	.side-label span{margin-left:3px;color:#7f9dbb}
-	.toggle{padding:2px 5px}
-	.show-at{display:flex;align-items:center;gap:6px;font-size:11px;color:#a9bdd3;white-space:nowrap}
-	.time{width:65px!important}
-	.side-panel{display:flex;flex-direction:column;gap:5px;padding:8px;background:#203956;border:1px solid #395b7d;border-radius:5px}
-	.side-item{display:flex;align-items:center;gap:6px;padding:4px 5px;background:#142943;border:1px solid #304b69;border-radius:4px;flex-wrap:wrap}
-	.side-type{width:78px;font-size:11px;flex-shrink:0}
-	.side-content{flex:1;width:100%;min-width:100px}
-	.side-image{flex:1;min-width:150px}
-	.side-actions,.add-lines{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
-	.side-actions{padding-top:3px}
-	.add-lines{padding:9px;background:#1b304a;border:1px dashed #476484;border-radius:5px;color:#c4d7e9;font-size:12px}
-	select,input,textarea{box-sizing:border-box;min-width:0;padding:5px 7px;color:#e2e8f0;background:#0d192e;border:1px solid #385474;border-radius:4px;font:inherit}
-	button{padding:4px 7px;cursor:pointer;border:1px solid #405b78;border-radius:4px;background:#243c59;color:#dbeafe;font-size:11px}
-	button:hover:not(:disabled){background:#345575}
-	button:disabled{opacity:.3;cursor:not-allowed}
-	.remove{color:#fca5a5;border-color:#784b54;background:#402b3a}
-	.side-item .remove{margin-left:auto}
-	.side-actions button{background:#294765}
-	.add-lines strong{margin-right:5px}
+  .eq-editor{display:flex;flex-direction:column;gap:5px;font-size:12px}
+  .eq-line{padding:7px 8px;border:1px solid var(--theme-border);border-radius:4px;display:flex;flex-direction:column;gap:5px;background:var(--theme-panel)}
+  .line-header,.line-title,.line-actions,.line-footer,.side-item,.side-actions,.add-lines{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+  .line-header,.line-footer{justify-content:space-between}
+  .line-number{font-weight:700;color:var(--theme-text);opacity:.7}
+  .line-actions button{padding:3px 6px}
+  .line-content{width:100%}
+  textarea{width:100%;min-height:36px;resize:vertical;font-family:monospace;line-height:1.4}
+  .side-label{border:0;background:transparent;text-align:left}
+  .show-at{display:flex;align-items:center;gap:5px}
+  .show-at input{width:65px}
+  .side-panel{display:flex;flex-direction:column;gap:5px;padding:6px;background:var(--theme-panel);border:1px solid var(--theme-border);border-radius:4px}
+  .side-item{padding:4px;border:1px solid var(--theme-border);border-radius:3px}
+  .side-item select{width:85px}
+  .side-content,.side-image{flex:1;min-width:100px}
+  .side-actions{padding-top:3px}
+  .add-lines{padding:7px;border:1px dashed var(--theme-border);border-radius:4px}
+  select,input,textarea{box-sizing:border-box;min-width:0;padding:5px 7px;color:var(--theme-text);background:var(--theme-background);border:1px solid var(--theme-border);border-radius:3px;font:inherit}
+  button{padding:4px 7px;cursor:pointer;border:1px solid var(--theme-border);border-radius:3px;background:var(--theme-panel);color:var(--theme-text);font-size:11px}
+  button:disabled{opacity:.3;cursor:not-allowed}
+  .remove{color:#fca5a5}
 </style>

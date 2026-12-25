@@ -1,72 +1,74 @@
 
 <script>
-  import ImagePicker from "../components/ImagePicker.svelte";
-  import { ContentType } from "$lib/taleem-player/enums";
+  import { createEventDispatcher } from 'svelte';
+  import ImagePicker from '../../components/ImagePicker.svelte';
+  import { ContentTypes } from '../../../../core/index.js';
 
-  export let slide;
+  const dispatch = createEventDispatcher();
+  export let slide = {};
   export let runningTime = 0;
-  export let onChange = () => {};
 
-  const C = ContentType;
-  const layouts = ["image-left", "image-right"];
+  const C = ContentTypes;
+  const layouts = ['image-left', 'image-right'];
 
-  // Remove legacy title entries.
-  $: if (slide?.data?.some(item => item.name === C.TITLE)) {
-    slide = { ...slide, data: slide.data.filter(item => item.name !== C.TITLE) };
-    onChange(slide);
-  }
+  $: data = Array.isArray(slide?.data)
+    ? slide.data.filter(item => item?.name !== C.TITLE)
+    : [];
+  $: bulletCount = data.filter(item => item?.name === C.BULLET).length;
 
-  $: imageItem = slide.data.find(item => item.name === C.IMAGE);
-  $: bulletCount = slide.data.filter(item => item.name === C.BULLET).length;
-
-  function update(patch) {
-    slide = { ...slide, ...patch };
-    onChange(slide);
+  function emitUpdate(patch) {
+    if (!slide) return;
+    dispatch('update', {
+      ...slide,
+      ...patch,
+      data: patch.data ?? data
+    });
   }
 
   function updateItem(index, patch) {
-    update({
-      data: slide.data.map((item, i) => i === index ? { ...item, ...patch } : item)
+    emitUpdate({
+      data: data.map((item, i) =>
+        i === index ? { ...item, ...patch } : item
+      )
     });
   }
 
   function addBullet() {
-    update({
-      data: [...slide.data, {
+    emitUpdate({
+      data: [...data, {
         name: C.BULLET,
-        content: "",
-        showAt: slide.start ?? runningTime
+        content: '',
+        showAt: slide?.start ?? runningTime ?? 0
       }]
     });
   }
 
   function removeBullet(index) {
     if (bulletCount <= 1) return;
-    update({ data: slide.data.filter((_, i) => i !== index) });
+    emitUpdate({ data: data.filter((_, i) => i !== index) });
   }
 
-  function useImage(slug) {
-    const index = slide.data.findIndex(item => item.name === C.IMAGE);
-    if (index !== -1) updateItem(index, { content: slug });
+  function useImage(index, slug) {
+    updateItem(index, { content: slug });
   }
 
   function setShowAt(index) {
-    updateItem(index, { showAt: runningTime });
+    updateItem(index, { showAt: runningTime ?? 0 });
   }
 </script>
 
 <div class="editor">
   <div class="toolbar">
     <label>Layout</label>
-    <select value={slide.layout ?? "image-left"}
-      on:change={e => update({ layout: e.currentTarget.value })}>
+    <select value={slide?.layout ?? 'image-left'}
+      on:change={e => emitUpdate({ layout: e.currentTarget.value })}>
       {#each layouts as layout}
         <option value={layout}>{layout}</option>
       {/each}
     </select>
   </div>
 
-  {#each slide.data as item, i}
+  {#each data as item, i (i)}
     {#if item.name === C.IMAGE}
       <section class="item">
         <header>
@@ -74,13 +76,13 @@
           <div class="timing">
             <span>Show</span>
             <input class="time" type="number" min="0" step="0.1"
-              value={item.showAt ?? slide.start ?? 0}
-              on:input={e => updateItem(i, { showAt: Number(e.currentTarget.value) })}/>
+              value={item.showAt ?? slide?.start ?? 0}
+              on:input={e => updateItem(i, { showAt: Number(e.currentTarget.value) || 0 })}/>
             <button type="button" class="clock" title="Use Current Time"
               on:click={() => setShowAt(i)}>⏱</button>
           </div>
         </header>
-        <ImagePicker value={item.content} onUse={useImage}/>
+        <ImagePicker value={item.content ?? ''} onUse={slug => useImage(i, slug)}/>
       </section>
 
     {:else if item.name === C.BULLET}
@@ -90,8 +92,8 @@
           <div class="timing">
             <span>Show</span>
             <input class="time" type="number" min="0" step="0.1"
-              value={item.showAt ?? slide.start ?? 0}
-              on:input={e => updateItem(i, { showAt: Number(e.currentTarget.value) })}/>
+              value={item.showAt ?? slide?.start ?? 0}
+              on:input={e => updateItem(i, { showAt: Number(e.currentTarget.value) || 0 })}/>
             <button type="button" class="clock" title="Use Current Time"
               on:click={() => setShowAt(i)}>⏱</button>
             <button type="button" class="remove" disabled={bulletCount <= 1}
@@ -99,8 +101,8 @@
           </div>
         </header>
 
-        <label>Bullet {slide.data.slice(0, i + 1).filter(x => x.name === C.BULLET).length}</label>
-        <textarea rows="2" value={item.content}
+        <label>Bullet {data.slice(0, i + 1).filter(x => x.name === C.BULLET).length}</label>
+        <textarea rows="2" value={item.content ?? ''}
           on:input={e => updateItem(i, { content: e.currentTarget.value })}></textarea>
       </section>
     {/if}
