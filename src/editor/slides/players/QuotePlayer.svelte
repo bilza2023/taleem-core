@@ -12,7 +12,7 @@
 	export let backgroundImageUrl = '';
 export let displayMode = 'normal';
 
-	const DELAY = 2;
+	const DELAY = 1;
 
 	$: quote = slide.data.find(x => x.name === ContentTypes.QUOTE);
 	$: author = slide.data.find(x => x.name === ContentTypes.AUTHOR);
