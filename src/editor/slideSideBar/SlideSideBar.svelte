@@ -52,15 +52,16 @@
       >
         <div class="thumbnail">
           {#if slide.type === "quoteSlide"}
-            <QuotePlayer
-              {slide}
-              width={320}
-              height={180}
-              currentTime={999999}
-              {theme}
-              {background}
-              {backgroundImageUrl}
-            />
+       <QuotePlayer
+    {slide}
+    width={320}
+    height={180}
+    displayMode="thumbnail"
+    currentTime={999999}
+    {theme}
+    {background}
+    {backgroundImageUrl}
+/>
           {:else}
             <div class="unsupported">{getSlideName(slide)}</div>
           {/if}

@@ -1,5 +1,9 @@
-// layout.js
-export function getBaseFont(width, height){
+export function getBaseFont(width, height, mode = 'normal') {
+    if (mode === 'thumbnail') {
+        return width >= 300 ? 5 :
+               width >= 200 ? 4 :
+               width >= 120 ? 3 : 2;
+    }
 
     let font =
         width >= 1400 ? 40 :

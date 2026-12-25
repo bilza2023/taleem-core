@@ -10,12 +10,13 @@
 	export let theme;
 	export let background = {};
 	export let backgroundImageUrl = '';
+export let displayMode = 'normal';
 
 	const DELAY = 2;
 
 	$: quote = slide.data.find(x => x.name === ContentTypes.QUOTE);
 	$: author = slide.data.find(x => x.name === ContentTypes.AUTHOR);
-	$: baseFont = getBaseFont(width, height);
+$: baseFont = getBaseFont(width, height, displayMode);
 
 	$: showQuote = currentTime >= 0;
 	$: showAuthor = currentTime >= DELAY;
@@ -123,10 +124,10 @@
 		opacity:1;
 		color:var(--accent);
 	}
-
+/* 
 	@media(max-width:700px) {
 		blockquote { font-size:calc(var(--base-font)*3.5); }
 		.author { font-size:calc(var(--base-font)*2.5); }
-	}
+	} */
 </style>
 
