@@ -13,7 +13,6 @@
 
 	$: quote = slide.data.find(x => x.name === ContentTypes.QUOTE);
 	$: author = slide.data.find(x => x.name === ContentTypes.AUTHOR);
-
 	$: baseFont = getBaseFont(width, height);
 
 	$: showQuote = currentTime >= 0;
@@ -79,9 +78,7 @@
 		transition:opacity .25s ease;
 	}
 
-	blockquote.visible {
-		opacity:1;
-	}
+	blockquote.visible { opacity:1; }
 
 	.author {
 		text-align:right;

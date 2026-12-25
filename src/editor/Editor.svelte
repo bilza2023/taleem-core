@@ -9,6 +9,8 @@
 	export let deck = { slides: [] };
 	export let currentSlideIndex = -1;
 	export let onExport = () => {};
+	// const contentPath = '/home/bilal-tariq/00--TALEEM/taleem-editor/content/images';
+	export let imagesList = async () => [];
 
 	let editorFocus = 'center';
 	let leftRegion;
@@ -84,7 +86,9 @@ function handleKeydown(event) {
 		</div>
 
 		<div bind:this={rightRegion} class:focused={editorFocus === 'right'} class="region right" role="region" aria-label="Right sidebar" tabindex="0" on:click={() => setFocus('right')} on:focusin={() => setFocus('right')}>
-			<RightBar />
+			
+			<RightBar bind:deck {imagesList} />
+			
 		</div>
 	</div>
 
