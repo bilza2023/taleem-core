@@ -67,28 +67,52 @@ function handleKeydown(event) {
 		}
 	}
 </script>
-
 <svelte:window on:keydown={handleKeydown} />
 
 <div class="editor">
 	<Nav add={addSlide} onDownload={downloadDeck} onSave={saveDeck} />
 
 	<div class="editor-workspace">
-		<div bind:this={leftRegion} class:focused={editorFocus === 'left'} class="region left" role="region" aria-label="Slide sidebar" tabindex="0" on:click={() => setFocus('left')} on:focusin={() => setFocus('left')}>
-			<div bind:this={leftRegion} class:focused={editorFocus === 'left'} class="region left" role="region" aria-label="Slide sidebar" tabindex="0" on:click={() => setFocus('left')} on:focusin={() => setFocus('left')}>
-	<SlideSideBar bind:deck bind:currentSlideIndex />
-
-</div>
+		<!-- LEFT: Slide thumbnails -->
+		<div
+			bind:this={leftRegion}
+			class="region left"
+			class:focused={editorFocus === 'left'}
+			role="region"
+			aria-label="Slide sidebar"
+			tabindex="0"
+			on:click={() => setFocus('left')}
+			on:focusin={() => setFocus('left')}
+		>
+			<SlideSideBar bind:deck bind:currentSlideIndex {imagesList}/>
 		</div>
 
-		<div bind:this={centerRegion} class:focused={editorFocus === 'center'} class="region center" role="region" aria-label="Slide workspace" tabindex="0" on:click={() => setFocus('center')} on:focusin={() => setFocus('center')}>
-			<Slides bind:deck bind:currentSlideIndex />
+		<!-- CENTER: Slide editor and preview -->
+		<div
+			bind:this={centerRegion}
+			class="region center"
+			class:focused={editorFocus === 'center'}
+			role="region"
+			aria-label="Slide workspace"
+			tabindex="0"
+			on:click={() => setFocus('center')}
+			on:focusin={() => setFocus('center')}
+		>
+			<Slides bind:deck bind:currentSlideIndex {imagesList}/>
 		</div>
 
-		<div bind:this={rightRegion} class:focused={editorFocus === 'right'} class="region right" role="region" aria-label="Right sidebar" tabindex="0" on:click={() => setFocus('right')} on:focusin={() => setFocus('right')}>
-			
-			<RightBar bind:deck {imagesList} />
-			
+		<!-- RIGHT: Properties and settings -->
+		<div
+			bind:this={rightRegion}
+			class="region right"
+			class:focused={editorFocus === 'right'}
+			role="region"
+			aria-label="Right sidebar"
+			tabindex="0"
+			on:click={() => setFocus('right')}
+			on:focusin={() => setFocus('right')}
+		>
+			<RightBar bind:deck {imagesList}/>
 		</div>
 	</div>
 
@@ -101,6 +125,6 @@ function handleKeydown(event) {
 	.region { min-width:0; min-height:0; box-sizing:border-box; outline:none; border:1px solid transparent; }
 	.region.left { border-right-color:#333; }
 	.region.right { border-left-color:#333; }
-	.region.focused { border-color:#3b82f6; box-shadow:inset 0 0 0 1px #3b82f6; }
+	.region.focused { border-color:rgba(96,165,250,.45); box-shadow:inset 0 0 0 1px rgba(96,165,250,.12); }
 	.focus-indicator { position:fixed; bottom:8px; left:50%; transform:translateX(-50%); background:#292929; color:#aaa; padding:5px 12px; border-radius:5px; font-size:11px; pointer-events:none; z-index:100; }
 </style>

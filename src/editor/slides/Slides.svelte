@@ -1,10 +1,13 @@
 
 <script>
-	import { onDestroy } from 'svelte';
+	import { onDestroy, onMount } from 'svelte';
 	import SlideAdapter from './SlideAdapter.svelte';
 
 	export let deck = { slides: [] };
 	export let currentSlideIndex = -1;
+	export let imagesList = async () => [];
+
+	let images = [];
 	let previousSlideIndex = currentSlideIndex;
 
 	let viewMode = 'editor';
@@ -13,11 +16,44 @@
 	let previewTimer;
 
 	$: currentSlide = deck.slides?.[currentSlideIndex] ?? null;
+	$: background = deck?.background ?? {};
+	$: backgroundImageUrl = images.find(
+		image => image.slug === background.backgroundImage
+	)?.url ?? '';
+
+	onMount(async () => {
+		try {
+			images = await imagesList();
+		} catch (error) {
+			console.error('Slides: unable to load images', error);
+		}
+	});
+
 	$: if (currentSlideIndex !== previousSlideIndex) {
-	previousSlideIndex = currentSlideIndex;
-	stopPreview();
-	previewTime = 0;
-	if (viewMode === 'player') startPreview();
+		previousSlideIndex = currentSlideIndex;
+		stopPreview();
+		previewTime = 0;
+		if (viewMode === 'player') startPreview();
+	}
+
+	function updateCurrentSlide(event) {
+		const { object, property, value } = event.detail;
+
+		const slides = [...(deck.slides ?? [])];
+		const slide = slides[currentSlideIndex];
+
+		if (!slide) return;
+
+		slides[currentSlideIndex] = {
+			...slide,
+			data: slide.data.map(item =>
+				item === object
+					? { ...item, [property]: value }
+					: item
+			)
+		};
+
+		deck = { ...deck, slides };
 	}
 
 	function stopPreview() {
@@ -85,17 +121,18 @@
 				currentTime={previewTime}
 				width={1280}
 				height={720}
+				{background}
+				{backgroundImageUrl}
 				theme={{
-					text: '#e5e5e5',
-					panel: '#202938',
-					border: '#35445b',
-					accent: '#60a5fa'
+					text:'#e5e5e5',
+					panel:'#202938',
+					border:'#35445b',
+					accent:'#60a5fa'
 				}}
+				on:update={updateCurrentSlide}
 			/>
 		{:else}
-			<div class="empty">
-				Select a slide to begin editing.
-			</div>
+			<div class="empty">Select a slide to begin editing.</div>
 		{/if}
 	</div>
 </div>

@@ -2,10 +2,11 @@
 <script>
 	import Editor from './editor/Editor.svelte';
 
+	const ASSET_BASE = '/content/images/';
+
 	const images = [
-		{ slug: 'banner.webp', url: '/content/images/banner.webp' },
-		{ slug: 'space.webp', url: '/content/images/space.webp' }
-	
+		{ slug: 'banner.webp', url: `${ASSET_BASE}banner.webp` },
+		{ slug: 'space.webp', url: `${ASSET_BASE}space.webp` }
 	];
 
 	async function imagesList() {
