@@ -73,7 +73,10 @@ function handleKeydown(event) {
 
 	<div class="editor-workspace">
 		<div bind:this={leftRegion} class:focused={editorFocus === 'left'} class="region left" role="region" aria-label="Slide sidebar" tabindex="0" on:click={() => setFocus('left')} on:focusin={() => setFocus('left')}>
-			<SlideSideBar />
+			<div bind:this={leftRegion} class:focused={editorFocus === 'left'} class="region left" role="region" aria-label="Slide sidebar" tabindex="0" on:click={() => setFocus('left')} on:focusin={() => setFocus('left')}>
+	<SlideSideBar bind:deck bind:currentSlideIndex />
+
+</div>
 		</div>
 
 		<div bind:this={centerRegion} class:focused={editorFocus === 'center'} class="region center" role="region" aria-label="Slide workspace" tabindex="0" on:click={() => setFocus('center')} on:focusin={() => setFocus('center')}>
