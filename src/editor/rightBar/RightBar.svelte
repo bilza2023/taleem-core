@@ -1,0 +1,1 @@
+/home/bilal-tariq/00--TALEEM/taleem-editor/src/editor/rightBar/RightBar.svelte
