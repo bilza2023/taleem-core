@@ -5,6 +5,7 @@
 
 	export let deck = { slides: [] };
 	export let currentSlideIndex = -1;
+	let previousSlideIndex = currentSlideIndex;
 
 	let viewMode = 'editor';
 	let previewTime = 0;
@@ -12,6 +13,12 @@
 	let previewTimer;
 
 	$: currentSlide = deck.slides?.[currentSlideIndex] ?? null;
+	$: if (currentSlideIndex !== previousSlideIndex) {
+	previousSlideIndex = currentSlideIndex;
+	stopPreview();
+	previewTime = 0;
+	if (viewMode === 'player') startPreview();
+	}
 
 	function stopPreview() {
 		clearInterval(previewTimer);
