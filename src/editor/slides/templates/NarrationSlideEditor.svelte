@@ -28,15 +28,28 @@
     dispatch('update', { ...slide, data: updatedData });
   }
 
-  function addItem(type) {
+  function addItem(type, afterIndex = -1) {
     const content = type === ContentTypes.ICON ? { icon: '💡', caption: '' } : '';
-    emitUpdate([...data, { name: type, content }]);
+    const updated = [...data];
+    updated.splice(afterIndex + 1, 0, { name: type, content });
+    emitUpdate(updated);
+    if (activePicker > afterIndex) activePicker++;
   }
 
   function deleteItem(index) {
     emitUpdate(data.filter((_, i) => i !== index));
     if (activePicker === index) activePicker = -1;
     else if (activePicker > index) activePicker--;
+  }
+
+  function moveItem(index, direction) {
+    const target = index + direction;
+    if (target < 0 || target >= data.length) return;
+
+    const updated = [...data];
+    [updated[index], updated[target]] = [updated[target], updated[index]];
+    emitUpdate(updated);
+    activePicker = -1;
   }
 
   function updateItem(index, patch) {
@@ -89,12 +102,16 @@
           <span class="number">{String(i + 1).padStart(2, '0')}</span>
           <strong>{item.name}</strong>
         </div>
-        <button type="button" class="delete" title="Delete item" on:click={() => deleteItem(i)}>✕</button>
+        <div class="item-actions">
+          <button type="button" class="move" title="Move up" disabled={i === 0} on:click={() => moveItem(i, -1)}>↑</button>
+          <button type="button" class="move" title="Move down" disabled={i === data.length - 1} on:click={() => moveItem(i, 1)}>↓</button>
+          <button type="button" class="delete" title="Delete item" on:click={() => deleteItem(i)}>✕</button>
+        </div>
       </div>
 
       {#if item.name === ContentTypes.IMAGE}
         <div class="image-editor">
-          <ImportMedia on:setMode={event => dispatch('setMode', event.detail)}/>
+          <ImportMedia on:setMode={() => dispatch('setMode', { itemIndex: i })}/>
         </div>
 
       {:else if item.name === ContentTypes.ICON}
@@ -139,16 +156,27 @@
         </label>
       {/if}
     </section>
+
+    <div class="insert-section">
+      <span class="add-label">INSERT AFTER ITEM {i + 1}</span>
+      <div class="add-item">
+        {#each itemTypes as type}
+          <button type="button" on:click={() => addItem(type.value, i)}>+ {type.label}</button>
+        {/each}
+      </div>
+    </div>
   {/each}
 
-  <div class="add-section">
-    <span class="add-label">ADD CONTENT</span>
-    <div class="add-item">
-      {#each itemTypes as type}
-        <button type="button" on:click={() => addItem(type.value)}>+ {type.label}</button>
-      {/each}
+  {#if data.length === 0}
+    <div class="add-section">
+      <span class="add-label">ADD FIRST ITEM</span>
+      <div class="add-item">
+        {#each itemTypes as type}
+          <button type="button" on:click={() => addItem(type.value)}>+ {type.label}</button>
+        {/each}
+      </div>
     </div>
-  </div>
+  {/if}
 </div>
 
 <style>
@@ -167,6 +195,9 @@
   .number{color:#60a5fa;font-size:12px;font-weight:800}
   button{padding:8px 11px;background:#263b56;color:#e2e8f0;border:1px solid #50627d;border-radius:5px;cursor:pointer}
   button:hover{background:#345174}
+  button:disabled{opacity:.3;cursor:not-allowed}
+  .item-actions{display:flex;align-items:center;gap:5px}
+  .move{padding:5px 10px;font-size:16px}
   .delete{padding:5px 9px;background:transparent;color:#fca5a5;border-color:#50627d}
   .image-editor{display:flex;align-items:center;gap:10px}
   .icon-editor{display:flex;align-items:center;gap:14px}
@@ -186,7 +217,9 @@
   .custom-row input{flex:1;min-width:0}
   .custom-row span{font-size:28px;min-width:35px;text-align:center}
   .done{justify-self:end}
-  .add-section{display:grid;gap:10px;padding-top:8px}
+  .insert-section,.add-section{display:grid;gap:8px;padding:0 4px 5px 4px}
+  .insert-section{margin-top:-7px;margin-bottom:3px}
   .add-item{display:flex;flex-wrap:wrap;gap:8px}
+  .add-label{font-size:10px;color:#8198b8}
   @media(max-width:650px){.editor{padding:18px}.icon-editor{align-items:flex-start}.item{padding:13px}}
 </style>

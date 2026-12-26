@@ -50,21 +50,32 @@
     mode = value;
   }
 
-  function handleRequestMedia() {
-    const imageIndex = currentSlide?.data?.findIndex(
-      item => item?.name === ContentTypes.IMAGE
-    ) ?? -1;
+  // function handleRequestMedia() {
+  //   const imageIndex = currentSlide?.data?.findIndex(
+  //     item => item?.name === ContentTypes.IMAGE
+  //   ) ?? -1;
 
-    if (imageIndex < 0 || !currentSlide) return;
+  //   if (imageIndex < 0 || !currentSlide) return;
 
-    requestMedia({
-      setMode,
-      slideIndex: currentSlideIndex,
-      slideType: currentSlide.type,
-      itemIndex: imageIndex
-    });
-  }
+  //   requestMedia({
+  //     setMode,
+  //     slideIndex: currentSlideIndex,
+  //     slideType: currentSlide.type,
+  //     itemIndex: imageIndex
+  //   });
+  // }
+function handleRequestMedia(event) {
+  const itemIndex = event.detail?.itemIndex;
+  if (!currentSlide || !Number.isInteger(itemIndex)) return;
+  if (currentSlide.data?.[itemIndex]?.name !== ContentTypes.IMAGE) return;
 
+  requestMedia({
+    setMode,
+    slideIndex: currentSlideIndex,
+    slideType: currentSlide.type,
+    itemIndex
+  });
+}
   function handleReceiveMedia(event) {
     recieveMedia({
       asset: event.detail,
