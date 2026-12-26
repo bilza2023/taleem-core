@@ -41,7 +41,10 @@
       </div>
 
       <div class="controls">
-        <ImportMedia on:setMode={(event) => dispatch('setMode', event.detail)} />
+      <ImportMedia
+  src={imageItem.content}
+  on:setMode={() => dispatch('setMode', { itemIndex: imageIndex })}
+/>
         {#if isSvg}
           <a class="edit-svg" href={`/super/edit/svg?slug=${encodeURIComponent(imageItem.content)}`} target="_blank" rel="noopener noreferrer">✏ Edit SVG ↗</a>
         {/if}

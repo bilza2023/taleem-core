@@ -1,111 +1,117 @@
 
 <script>
   import { createEventDispatcher } from 'svelte';
-  import ImagePicker from '../../components/ImagePicker.svelte';
+  import ImportMedia from '../../components/ImportMedia.svelte';
   import { ContentTypes } from '../../../../core/index.js';
 
   const dispatch = createEventDispatcher();
   export let slide = {};
-  export let runningTime = 0;
 
   $: data = Array.isArray(slide?.data) ? slide.data : [];
 
-  function emitUpdate(patch) {
-    dispatch('update', { ...slide, ...patch });
+  function normalize(content) {
+    if (typeof content === 'string') return { image: content, caption: '' };
+    return { image: '', caption: '', ...(content ?? {}) };
+  }
+
+  function emitUpdate(updatedData) {
+    dispatch('update', { ...slide, data: updatedData });
   }
 
   function addItem() {
-    emitUpdate({
-      data: [...data, {
-        name: ContentTypes.ITEM,
-        content: { image: '', caption: '' },
-        showAt: runningTime ?? 0
-      }]
-    });
+    emitUpdate([...data, {
+      name: ContentTypes.ITEM,
+      content: { image: '', caption: '' }
+    }]);
   }
 
   function deleteItem(index) {
     if (data.length <= 1) return;
-    emitUpdate({ data: data.filter((_, i) => i !== index) });
+    emitUpdate(data.filter((_, i) => i !== index));
   }
 
-  function updateItem(index, patch) {
-    emitUpdate({
-      data: data.map((item, i) => i === index
-        ? { ...item, ...patch, content: { ...(item.content ?? {}), ...(patch.content ?? {}) } }
-        : item
-      )
-    });
+  function moveItem(index, direction) {
+    const target = index + direction;
+    if (target < 0 || target >= data.length) return;
+    const updated = [...data];
+    [updated[index], updated[target]] = [updated[target], updated[index]];
+    emitUpdate(updated);
   }
 
   function updateCaption(index, value) {
-    updateItem(index, { content: { caption: value } });
-  }
-
-  function updateShowAt(index, value) {
-    updateItem(index, { showAt: Number(value) || 0 });
-  }
-
-  function setShowAt(index) {
-    updateShowAt(index, runningTime);
-  }
-
-  function useImage(index, slug) {
-    updateItem(index, { content: { image: slug } });
-  }
-
-  function updateColumns(event) {
-    emitUpdate({ columns: Math.min(8, Math.max(1, Number(event.currentTarget.value) || 1)) });
+    emitUpdate(data.map((item, i) => i === index
+      ? { ...item, content: { ...normalize(item.content), caption: value } }
+      : item
+    ));
   }
 </script>
 
-<div class="image-grid-editor">
-  <div class="settings">
-    <label>
-      Columns
-      <input type="number" min="1" max="8" step="1" value={slide?.columns ?? 3} on:input={updateColumns}/>
-    </label>
+<div class="editor">
+  <header>
+    <div class="eyebrow">SLIDE CONTENT</div>
+    <h2>Image Grid</h2>
+    <p>Build a collection of images with captions.</p>
+  </header>
+
+  <div class="sequence-heading">
+    <strong>Image Collection</strong>
     <span>{data.length} images</span>
   </div>
 
   {#each data as item, i (i)}
-    <div class="item">
+    <section class="item">
       <div class="item-header">
-        <strong>Image {i + 1}</strong>
-        <div class="timing">
-          <span>Show</span>
-          <input type="number" min="0" step="0.1" value={item.showAt ?? 0} on:input={e => updateShowAt(i, e.currentTarget.value)}/>
-          <button type="button" title="Use Current Time" on:click={() => setShowAt(i)}>⏱</button>
-          <button type="button" title="Delete image" disabled={data.length <= 1} on:click={() => deleteItem(i)}>✖</button>
+        <div class="item-title">
+          <span class="number">{String(i + 1).padStart(2, '0')}</span>
+          <strong>Image</strong>
+        </div>
+        <div class="item-actions">
+          <button type="button" class="move" title="Move up" disabled={i === 0} on:click={() => moveItem(i, -1)}>↑</button>
+          <button type="button" class="move" title="Move down" disabled={i === data.length - 1} on:click={() => moveItem(i, 1)}>↓</button>
+          <button type="button" class="delete" title="Delete image" disabled={data.length <= 1} on:click={() => deleteItem(i)}>✕</button>
         </div>
       </div>
 
-      <ImagePicker value={item.content?.image ?? ''} onUse={slug => useImage(i, slug)}/>
+      <div class="image-editor">
+        <ImportMedia src={normalize(item.content).image} on:setMode={() => dispatch('setMode', { itemIndex: i })}/>
+      </div>
 
-      <label class="caption">
+      <label class="caption-field">
         Caption
-        <input value={item.content?.caption ?? ''} on:input={e => updateCaption(i, e.currentTarget.value)}/>
+        <input value={normalize(item.content).caption} placeholder="Enter image caption..." on:input={e => updateCaption(i, e.currentTarget.value)}/>
       </label>
-    </div>
+    </section>
   {/each}
 
-  <button type="button" class="add-button" on:click={addItem}>+ Add Image</button>
+  <div class="add-section">
+    <button type="button" class="add-button" on:click={addItem}>+ Add Image</button>
+  </div>
 </div>
 
 <style>
-  .image-grid-editor{display:flex;flex-direction:column;gap:12px}
-  .settings,.item-header{display:flex;align-items:center;justify-content:space-between;gap:10px}
-  .settings{color:var(--theme-text);font-size:13px}
-  .settings label,.caption{display:flex;align-items:center;gap:8px}
-  .settings input{width:60px;padding:5px;background:var(--theme-panel);border:1px solid var(--theme-border);border-radius:3px;color:var(--theme-text)}
-  .settings span{opacity:.65}
-  .item{padding:10px;border:1px solid var(--theme-border);border-radius:4px}
-  .item-header{margin-bottom:10px;color:var(--theme-text)}
-  .timing{display:flex;align-items:center;gap:5px;font-size:12px}
-  .timing input{width:65px;padding:4px;background:var(--theme-panel);border:1px solid var(--theme-border);border-radius:3px;color:var(--theme-text)}
-  .caption{margin-top:10px;color:var(--theme-text);font-size:13px}
-  .caption input{flex:1;min-width:0;padding:6px;background:var(--theme-panel);border:1px solid var(--theme-border);border-radius:3px;color:var(--theme-text)}
-  button{padding:5px 8px;cursor:pointer;background:var(--theme-panel);border:1px solid var(--theme-border);border-radius:3px;color:var(--theme-text)}
-  button:disabled{opacity:.4;cursor:not-allowed}
-  .add-button{align-self:flex-start}
+.editor{width:100%;max-width:1100px;margin:auto;padding:30px 32px;background:#171f2d;border:1px solid #3b4c65;border-radius:12px;display:flex;flex-direction:column;gap:16px;box-sizing:border-box}
+header{padding-bottom:18px;border-bottom:1px solid #35445b}
+.eyebrow{margin-bottom:9px;color:#60a5fa;font-size:11px;font-weight:800;letter-spacing:2px}
+h2{margin:0;color:#f1f5f9;font-size:24px}
+header p{margin:7px 0 0;color:#94a3b8;font-size:14px}
+.sequence-heading{display:flex;justify-content:space-between;align-items:center;color:#e2e8f0;font-size:14px}
+.sequence-heading span{color:#8192aa;font-size:12px}
+.item{padding:16px 18px;background:#202c3e;border:1px solid #40516b;border-radius:9px;display:flex;flex-direction:column;gap:14px}
+.item-header,.item-title{display:flex;align-items:center;gap:10px}
+.item-header{justify-content:space-between}
+.item-title strong{color:#e2e8f0;font-size:14px;text-transform:capitalize}
+.number{color:#60a5fa;font-size:12px;font-weight:800}
+button{padding:8px 11px;background:#263b56;color:#e2e8f0;border:1px solid #50627d;border-radius:5px;cursor:pointer}
+button:hover{background:#345174}
+button:disabled{opacity:.3;cursor:not-allowed}
+.item-actions{display:flex;align-items:center;gap:5px}
+.move{padding:5px 10px;font-size:16px}
+.delete{padding:5px 9px;background:transparent;color:#fca5a5;border-color:#50627d}
+.image-editor{display:flex;align-items:center;gap:10px}
+.caption-field{flex:1;min-width:0;display:grid;gap:7px;color:#cbd5e1;font-size:12px}
+input{box-sizing:border-box;background:#111a29;color:#f1f5f9;border:1px solid #50627d;border-radius:7px;padding:11px;font:inherit}
+.caption-field input{width:100%}
+.add-section{display:grid;gap:8px;padding:0 4px 5px}
+.add-button{justify-self:start;padding:8px 11px;background:#263b56;color:#e2e8f0;border:1px solid #50627d;border-radius:5px;cursor:pointer}
+@media(max-width:650px){.editor{padding:18px}.item{padding:13px}}
 </style>

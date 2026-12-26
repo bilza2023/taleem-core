@@ -50,52 +50,93 @@
     mode = value;
   }
 
-  // function handleRequestMedia() {
-  //   const imageIndex = currentSlide?.data?.findIndex(
-  //     item => item?.name === ContentTypes.IMAGE
-  //   ) ?? -1;
-
-  //   if (imageIndex < 0 || !currentSlide) return;
-
-  //   requestMedia({
-  //     setMode,
-  //     slideIndex: currentSlideIndex,
-  //     slideType: currentSlide.type,
-  //     itemIndex: imageIndex
-  //   });
-  // }
 function handleRequestMedia(event) {
-  const itemIndex = event.detail?.itemIndex;
-  if (!currentSlide || !Number.isInteger(itemIndex)) return;
-  if (currentSlide.data?.[itemIndex]?.name !== ContentTypes.IMAGE) return;
-
   requestMedia({
     setMode,
     slideIndex: currentSlideIndex,
-    slideType: currentSlide.type,
-    itemIndex
+    slideType: currentSlide?.type,
+    itemIndex: event.detail?.itemIndex,
+    spItemIndex: event.detail?.spItemIndex ?? null
   });
 }
-  function handleReceiveMedia(event) {
-    recieveMedia({
-      asset: event.detail,
-      target: mediaTarget,
-      setMode,
-      applyAsset: ({ asset, slideIndex, itemIndex }) => {
-        if (!asset?.slug || !Number.isInteger(slideIndex) || !Number.isInteger(itemIndex)) return;
+function handleReceiveMedia(event) {
+  recieveMedia({
+    asset: event.detail,
+    target: mediaTarget,
+    setMode,
+    applyAsset: ({ asset, slideIndex, slideType, itemIndex, spItemIndex }) => {
+      if (!asset?.slug || !Number.isInteger(slideIndex) || !Number.isInteger(itemIndex)) return;
 
-        const slides = [...deck.slides];
-        const slide = slides[slideIndex];
+      const slides = [...deck.slides];
+      const slide = slides[slideIndex];
+      if (!slide?.data?.[itemIndex]) return;
 
-        if (!slide?.data?.[itemIndex]) return;
+      const data = [...slide.data];
 
-        const data = [...slide.data];
-        data[itemIndex] = { ...data[itemIndex], content: asset.slug };
-        slides[slideIndex] = { ...slide, data };
-        deck = { ...deck, slides };
+      switch (slideType) {
+        case 'imageSlide': {
+          const item = data[itemIndex];
+          data[itemIndex] = { ...item, content: asset.slug };
+          break;
+        }
+
+        case 'imageWithText': {
+          const item = data[itemIndex];
+          data[itemIndex] = { ...item, content: asset.slug };
+          break;
+        }
+
+        case 'imageAndBullets': {
+          const item = data[itemIndex];
+          data[itemIndex] = { ...item, content: asset.slug };
+          break;
+        }
+
+        case 'imageGrid': {
+          const item = data[itemIndex];
+          const content = typeof item.content === 'string'
+            ? { image: item.content, caption: '' }
+            : (item.content ?? { image: '', caption: '' });
+
+          data[itemIndex] = {
+            ...item,
+            content: { ...content, image: asset.slug }
+          };
+          break;
+        }
+
+        case 'narrationSlide': {
+          const item = data[itemIndex];
+          data[itemIndex] = { ...item, content: asset.slug };
+          break;
+        }
+
+        case 'eq': {
+          if (!Number.isInteger(spItemIndex)) return;
+
+          const line = data[itemIndex];
+          const spItems = [...(line.spItems ?? [])];
+          if (!spItems[spItemIndex]) return;
+
+          spItems[spItemIndex] = {
+            ...spItems[spItemIndex],
+            content: asset.slug
+          };
+
+          data[itemIndex] = { ...line, spItems };
+          break;
+        }
+
+        default:
+          console.warn('Media update: unsupported slide type:', slideType);
+          return;
       }
-    });
-  }
+
+      slides[slideIndex] = { ...slide, data };
+      deck = { ...deck, slides };
+    }
+  });
+}
 
   function handleSlideUpdate(event) {
     const { index, slide } = event.detail;

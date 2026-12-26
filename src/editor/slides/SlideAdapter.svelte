@@ -26,8 +26,8 @@
   // import BarChartEditor from './templates/BarChartEditor.svelte';
   // import ProgressBarEditor from './templates/ProgressBarEditor.svelte';
   // import IconGridEditor from './templates/IconGridEditor.svelte';
-  // import ImageGridEditor from './templates/ImageGridEditor.svelte';
-  // import EqEditor from './templates/EqEditor.svelte';
+  import ImageGridEditor from './templates/ImageGridEditor.svelte';
+  import EqEditor from './templates/EqEditor.svelte';
   import NarrationSlideEditor from './templates/NarrationSlideEditor.svelte';
 
   // Players
@@ -42,8 +42,8 @@
   // import BarChartPlayer from './players/BarChartPlayer.svelte';
   // import ProgressBarPlayer from './players/ProgressBarPlayer.svelte';
   // import IconGridPlayer from './players/IconGridPlayer.svelte';
-  // import ImageGridPlayer from './players/ImageGridPlayer.svelte';
-  // import EqPlayer from './players/EqPlayer.svelte';
+  import ImageGridPlayer from './players/ImageGridPlayer.svelte';
+  import EqPlayer from './players/EqPlayer.svelte';
   import NarrationSlidePlayer from './players/NarrationSlidePlayer.svelte';
 
   const components = {
@@ -58,8 +58,8 @@
     // barChart: { editor: BarChartEditor, player: BarChartPlayer },
     // progressBar: { editor: ProgressBarEditor, player: ProgressBarPlayer },
     // iconGrid: { editor: IconGridEditor, player: IconGridPlayer },
-    // imageGrid: { editor: ImageGridEditor, player: ImageGridPlayer },
-    // eq: { editor: EqEditor, player: EqPlayer },
+    imageGrid: { editor: ImageGridEditor, player: ImageGridPlayer },
+    eq: { editor: EqEditor, player: EqPlayer },
     narrationSlide: { editor: NarrationSlideEditor, player: NarrationSlidePlayer }
   };
 

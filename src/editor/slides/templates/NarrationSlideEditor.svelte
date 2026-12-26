@@ -45,7 +45,6 @@
   function moveItem(index, direction) {
     const target = index + direction;
     if (target < 0 || target >= data.length) return;
-
     const updated = [...data];
     [updated[index], updated[target]] = [updated[target], updated[index]];
     emitUpdate(updated);
@@ -111,7 +110,7 @@
 
       {#if item.name === ContentTypes.IMAGE}
         <div class="image-editor">
-          <ImportMedia on:setMode={() => dispatch('setMode', { itemIndex: i })}/>
+          <ImportMedia src={item.content} on:setMode={() => dispatch('setMode', { itemIndex: i })}/>
         </div>
 
       {:else if item.name === ContentTypes.ICON}
