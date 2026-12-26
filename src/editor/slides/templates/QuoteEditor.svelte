@@ -1,6 +1,5 @@
 
 <script>
-  import { createEventDispatcher } from 'svelte';
   import { ContentTypes } from '../../../../core/contentTypes.js';
 
   const dispatch = createEventDispatcher();
@@ -77,9 +76,6 @@
     <div class="empty-state">No editable quote fields found in this slide.</div>
   {/if}
 
-  <button class="media-button" on:click={() => dispatch('setMode', 'media')}>
-  🖼 Media Mode
-</button>
 
 </div>
 

@@ -1,7 +1,6 @@
 
 <script>
   import { createEventDispatcher } from 'svelte';
-  import ImagePicker from '../../components/ImagePicker.svelte';
   import { ContentTypes, LayoutType } from '../../../../core/index.js';
 
   const dispatch = createEventDispatcher();
@@ -15,11 +14,7 @@
 
   function updateItem(patch) {
     if (!slide || imageIndex < 0) return;
-
-    const updatedData = data.map((item, i) =>
-      i === imageIndex ? { ...item, ...patch } : item
-    );
-
+    const updatedData = data.map((item, i) => i === imageIndex ? { ...item, ...patch } : item);
     dispatch('update', { ...slide, data: updatedData });
   }
 
@@ -29,10 +24,6 @@
 
   function setShowAt() {
     updateItem({ showAt: runningTime ?? 0 });
-  }
-
-  function useImage(slug) {
-    updateItem({ content: slug });
   }
 
   function updateLayout(event) {
@@ -60,7 +51,9 @@
       </div>
     </div>
     <div class="image-picker-row">
-      <ImagePicker value={imageItem.content ?? ''} onUse={useImage}/>
+      <button type="button" on:click={() => dispatch('setMode', 'media')}>
+        🖼 Select Image
+      </button>
       {#if isSvg}
         <a class="edit-svg" href={`/super/edit/svg?slug=${encodeURIComponent(imageItem.content)}`} target="_blank" rel="noopener noreferrer">✏ Edit SVG ↗</a>
       {/if}

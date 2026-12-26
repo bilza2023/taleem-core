@@ -1,12 +1,16 @@
 <script>
+///home/bilal-tariq/00--TALEEM/taleem-editor/src/App.svelte
   import Editor from "./editor/Editor.svelte";
 
   const ASSET_BASE = "/content/images/";
 
-  const images = [
-    { slug: "banner.webp", url: `${ASSET_BASE}banner.webp` },
-    { slug: "space.webp", url: `${ASSET_BASE}space.webp` },
-  ];
+const images = [
+  { slug: "banner.webp", url: `${ASSET_BASE}banner.webp` },
+  { slug: "space.webp", url: `${ASSET_BASE}space.webp` },
+].map(asset => ({
+  ...asset,
+  slug: `${ASSET_BASE}${asset.slug}`
+}));
 
   async function imagesList() {
     return images;

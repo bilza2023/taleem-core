@@ -7,7 +7,7 @@
   import TitleAndTextEditor from './templates/TitleAndTextEditor.svelte';
   import BulletListEditor from './templates/BulletListEditor.svelte';
   // import TwoColumnTextEditor from './templates/TwoColumnTextEditor.svelte';
-  // import ImageSlideEditor from './templates/ImageSlideEditor.svelte';
+  import ImageSlideEditor from './templates/ImageSlideEditor.svelte';
   // import ImageWithTextEditor from './templates/ImageWithTextEditor.svelte';
   // import ImageAndBulletsEditor from './templates/ImageAndBulletsEditor.svelte';
   // import TableEditor from './templates/TableEditor.svelte';
@@ -23,7 +23,7 @@
   import TitleAndTextPlayer from './players/TitleAndTextPlayer.svelte';
   import BulletListPlayer from './players/BulletListPlayer.svelte';
   // import TwoColumnTextPlayer from './players/TwoColumnTextPlayer.svelte';
-  // import ImageSlidePlayer from './players/ImageSlidePlayer.svelte';
+  import ImageSlidePlayer from './players/ImageSlidePlayer.svelte';
   // import ImageWithTextPlayer from './players/ImageWithTextPlayer.svelte';
   // import ImageAndBulletsPlayer from './players/ImageAndBulletsPlayer.svelte';
   // import TablePlayer from './players/TablePlayer.svelte';
@@ -51,7 +51,7 @@
     bulletList: { editor: BulletListEditor, player: BulletListPlayer },
     quoteSlide: { editor: QuoteEditor, player: QuotePlayer },
     // twoColumnText: { editor: TwoColumnTextEditor, player: TwoColumnTextPlayer },
-    // imageSlide: { editor: ImageSlideEditor, player: ImageSlidePlayer },
+    imageSlide: { editor: ImageSlideEditor, player: ImageSlidePlayer },
     // imageWithText: { editor: ImageWithTextEditor, player: ImageWithTextPlayer },
     // imageAndBullets: { editor: ImageAndBulletsEditor, player: ImageAndBulletsPlayer },
     // table: { editor: TableEditor, player: TablePlayer },
