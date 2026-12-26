@@ -1,6 +1,9 @@
 
+
 <script>
+  import { createEventDispatcher } from 'svelte';
   import { ContentTypes } from '../../../../core/contentTypes.js';
+
 
   const dispatch = createEventDispatcher();
 
