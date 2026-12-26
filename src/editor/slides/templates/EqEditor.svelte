@@ -1,4 +1,3 @@
-
 <script>
   import { createEventDispatcher } from 'svelte';
   import ImportMedia from '../../components/ImportMedia.svelte';
@@ -6,6 +5,7 @@
 
   const dispatch = createEventDispatcher();
   export let slide = {};
+  export let slideIndex = -1;
 
   const lineTypes = ['heading', 'text', 'math'];
   const sidePanelTypes = [ContentTypes.TEXT, ContentTypes.MATH, ContentTypes.IMAGE];
@@ -83,7 +83,15 @@
   }
 
   function requestSpImage(lineIndex, itemIndex) {
-    dispatch('setMode', { itemIndex: lineIndex, spItemIndex: itemIndex });
+    dispatch('setMode', {
+      targetType: 'slide',
+      meta: {
+        slideIndex,
+        slideType: slide.type,
+        itemIndex: lineIndex,
+        spItemIndex: itemIndex
+      }
+    });
   }
 </script>
 
@@ -153,7 +161,7 @@
 
                   {#if item.name === ContentTypes.IMAGE}
                     <div class="side-image">
-                      <ImportMedia src={item.content ?? ''} on:setMode={() => requestSpImage(i, j)}/>
+                      <ImportMedia src={item.content ?? ''} on:request={() => requestSpImage(i, j)} />
                     </div>
                   {:else}
                     <input class="side-content" value={item.content ?? ''}

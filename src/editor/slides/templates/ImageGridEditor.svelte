@@ -1,4 +1,3 @@
-
 <script>
   import { createEventDispatcher } from 'svelte';
   import ImportMedia from '../../components/ImportMedia.svelte';
@@ -6,6 +5,7 @@
 
   const dispatch = createEventDispatcher();
   export let slide = {};
+  export let slideIndex = -1;
 
   $: data = Array.isArray(slide?.data) ? slide.data : [];
 
@@ -16,6 +16,17 @@
 
   function emitUpdate(updatedData) {
     dispatch('update', { ...slide, data: updatedData });
+  }
+
+  function requestImage(itemIndex) {
+    dispatch('setMode', {
+      targetType: 'slide',
+      meta: {
+        slideIndex,
+        slideType: slide.type,
+        itemIndex
+      }
+    });
   }
 
   function addItem() {
@@ -73,7 +84,7 @@
       </div>
 
       <div class="image-editor">
-        <ImportMedia src={normalize(item.content).image} on:setMode={() => dispatch('setMode', { itemIndex: i })}/>
+        <ImportMedia src={normalize(item.content).image} on:request={() => requestImage(i)} />
       </div>
 
       <label class="caption-field">

@@ -1,4 +1,3 @@
-
 <script>
   import { createEventDispatcher } from 'svelte';
   import ImportMedia from '../../components/ImportMedia.svelte';
@@ -6,6 +5,7 @@
 
   const dispatch = createEventDispatcher();
   export let slide = {};
+  export let slideIndex = -1;
 
   const C = ContentTypes;
   const layouts = [
@@ -16,8 +16,7 @@
   $: data = Array.isArray(slide?.data) ? slide.data : [];
   $: imageIndex = data.findIndex(item => item?.name === C.IMAGE);
   $: imageItem = data[imageIndex];
-  $: bullets = data.map((item, index) => ({ ...item, index }))
-    .filter(item => item.name === C.BULLET);
+  $: bullets = data.map((item, index) => ({ ...item, index })).filter(item => item.name === C.BULLET);
   $: isSvg = typeof imageItem?.content === 'string' && imageItem.content.toLowerCase().endsWith('.svg');
 
   function updateData(updatedData) {
@@ -31,6 +30,17 @@
 
   function updateLayout(event) {
     dispatch('update', { ...slide, layout: event.currentTarget.value });
+  }
+
+  function requestImage() {
+    dispatch('setMode', {
+      targetType: 'slide',
+      meta: {
+        slideIndex,
+        slideType: slide.type,
+        itemIndex: imageIndex
+      }
+    });
   }
 
   function addBullet() {
@@ -67,10 +77,7 @@
       <strong>Image</strong>
     </div>
     <div class="image-controls">
-      <ImportMedia
-        src={imageItem?.content ?? ''}
-        on:setMode={() => dispatch('setMode', { itemIndex: imageIndex })}
-      />
+      <ImportMedia src={imageItem?.content ?? ''} on:request={requestImage} />
       {#if isSvg}
         <a class="edit-svg" href={`/super/edit/svg?slug=${encodeURIComponent(imageItem.content)}`} target="_blank" rel="noopener noreferrer">✏ Edit SVG ↗</a>
       {/if}

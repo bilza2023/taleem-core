@@ -1,4 +1,3 @@
-
 <script>
   import { createEventDispatcher } from 'svelte';
   import ImportMedia from '../../components/ImportMedia.svelte';
@@ -6,6 +5,7 @@
 
   const dispatch = createEventDispatcher();
   export let slide = {};
+  export let slideIndex = -1;
 
   const icons = ['💡','📘','📚','🧠','🔬','🧪','⚙️','🔭','🌍','🌱','☀️','⚡','💧','🔥','❤️','⭐','🎯','📝','✏️','📊','📈','🔢','➕','➖','✖️','➗','🧮','✅','❌','⚠️','❓','❗','🔍','💻','📱','🏠','🚀','🎨','🎵','🔒','🔑','🧲','🧬','🦠','🌡️','⏳','📐','📏','📦','🔄'];
 
@@ -26,6 +26,17 @@
 
   function emitUpdate(updatedData) {
     dispatch('update', { ...slide, data: updatedData });
+  }
+
+  function requestImage(itemIndex) {
+    dispatch('setMode', {
+      targetType: 'slide',
+      meta: {
+        slideIndex,
+        slideType: slide.type,
+        itemIndex
+      }
+    });
   }
 
   function addItem(type, afterIndex = -1) {
@@ -110,7 +121,7 @@
 
       {#if item.name === ContentTypes.IMAGE}
         <div class="image-editor">
-          <ImportMedia src={item.content} on:setMode={() => dispatch('setMode', { itemIndex: i })}/>
+          <ImportMedia src={item.content} on:request={() => requestImage(i)}/>
         </div>
 
       {:else if item.name === ContentTypes.ICON}

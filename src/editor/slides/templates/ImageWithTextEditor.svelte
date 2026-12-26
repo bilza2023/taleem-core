@@ -1,4 +1,3 @@
-
 <script>
   import { createEventDispatcher } from 'svelte';
   import ImportMedia from '../../components/ImportMedia.svelte';
@@ -6,6 +5,7 @@
 
   const dispatch = createEventDispatcher();
   export let slide = {};
+  export let slideIndex = -1;
 
   const C = ContentTypes;
   const layouts = [
@@ -28,6 +28,17 @@
 
   function updateLayout(event) {
     dispatch('update', { ...slide, layout: event.currentTarget.value });
+  }
+
+  function requestImage() {
+    dispatch('setMode', {
+      targetType: 'slide',
+      meta: {
+        slideIndex,
+        slideType: slide.type,
+        itemIndex: imageIndex
+      }
+    });
   }
 </script>
 
@@ -67,10 +78,7 @@
       <strong>Image</strong>
     </div>
     <div class="image-controls">
-      <ImportMedia
-        src={imageItem?.content ?? ''}
-        on:setMode={() => dispatch('setMode', { itemIndex: imageIndex })}
-      />
+      <ImportMedia src={imageItem?.content ?? ''} on:request={requestImage} />
       {#if isSvg}
         <a class="edit-svg" href={`/super/edit/svg?slug=${encodeURIComponent(imageItem.content)}`} target="_blank" rel="noopener noreferrer">✏ Edit SVG ↗</a>
       {/if}
