@@ -1,0 +1,15 @@
+
+{
+  "name": "taleem-core",
+  "version": "1.0.0",
+  "description": "Core data structures, slide types and factories for the Taleem platform",
+  "type": "module",
+  "main": "./index.js",
+  "module": "./index.js",
+  "exports": {
+    ".": "./index.js"
+  },
+  "files": [
+    "*.js"
+  ]
+}
