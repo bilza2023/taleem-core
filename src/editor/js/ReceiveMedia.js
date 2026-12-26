@@ -8,7 +8,6 @@ export class ReceiveMedia {
   }
 
   request(target) {
-    console.log("2. RECEIVEMEDIA REQUEST:", target);
     this.pending = {
       requestId: ++this.requestCounter,
       targetType: target.targetType,
@@ -19,7 +18,7 @@ export class ReceiveMedia {
   }
 
 receive(response) {
-  console.log("3. RECEIVEMEDIA RESPONSE:", response);
+  // console.log("3. RECEIVEMEDIA RESPONSE:", response);
 
   if (!this.pending || response?.requestId !== this.pending.requestId) {
     console.warn("ReceiveMedia: request ID mismatch.");
@@ -49,13 +48,13 @@ receive(response) {
 
     this.pending = null;
     this.setMode?.("edit");
-    console.log("4. BACKGROUND ASSIGNMENT SUCCESS:", asset.slug);
+    // console.log("4. BACKGROUND ASSIGNMENT SUCCESS:", asset.slug);
     return true;
   }
 
   // SLIDE TARGET
   if (targetType !== "slide") {
-    console.warn("ReceiveMedia: unsupported target type:", targetType);
+    // console.warn("ReceiveMedia: unsupported target type:", targetType);
     return false;
   }
 
@@ -97,7 +96,7 @@ receive(response) {
     }
 
     default:
-      console.warn("ReceiveMedia: unsupported slide type:", slideType);
+      // console.warn("ReceiveMedia: unsupported slide type:", slideType);
       return false;
   }
 
@@ -106,7 +105,7 @@ receive(response) {
 
   this.pending = null;
   this.setMode?.("edit");
-  console.log("4. MEDIA ASSIGNMENT SUCCESS:", asset.slug);
+  // console.log("4. MEDIA ASSIGNMENT SUCCESS:", asset.slug);
   return true;
 }
   cancel() {

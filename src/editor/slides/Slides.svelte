@@ -16,6 +16,9 @@
   let playing = false;
   let previewTimer;
 
+  // delem 
+  $: console.log("SLIDES VIEW:", viewMode, "SLIDE:", currentSlideIndex);
+  
   $: currentSlide = deck?.slides?.[currentSlideIndex] ?? null;
   $: background = deck?.background ?? {};
   $: backgroundImageUrl =

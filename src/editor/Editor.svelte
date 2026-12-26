@@ -1,3 +1,4 @@
+
 <svelte:options runes={false} />
 
 <script>
@@ -8,7 +9,7 @@
   import AssetAssignment from "./components/AssetAssignment.svelte";
   import { slideFactory } from "../../core/index.js";
   import { ReceiveMedia } from "./js/ReceiveMedia.js";
-  
+
   export let deck = { slides: [] };
   export let currentSlideIndex = -1;
   export let onExport = () => {};
@@ -43,7 +44,6 @@
 
   const recMedia = new ReceiveMedia();
 
-  // Connect ReceiveMedia to Editor
   recMedia.setMode = (value) => setMode(value);
   recMedia.getDeck = () => deck;
   recMedia.updateDeck = (updatedDeck) => (deck = updatedDeck);
@@ -54,18 +54,17 @@
   }
 
   function handleRequestMedia(event) {
-    // console.log("1. EDITOR RECEIVED REQUEST:", event.detail);
     recMedia.request(event.detail);
   }
-  
+
   function handleReceiveMedia(event) {
-    console.log("1. Media Recieved :", event.detail);
     recMedia.receive(event.detail);
   }
 
   function handleCancelMedia() {
     recMedia.cancel();
   }
+
   // ============ MEDIA SECTION END ============
 
   function handleSlideUpdate(event) {
@@ -96,8 +95,7 @@
   }
 
   function handleKeydown(event) {
-    if (mode !== "edit" || !event.altKey || event.ctrlKey || event.shiftKey)
-      return;
+    if (mode !== "edit" || !event.altKey || event.ctrlKey || event.shiftKey) return;
     const areas = { "1": "left", "2": "center", "3": "right" };
     const area = areas[event.key];
     if (!area) return;
@@ -126,8 +124,7 @@
     const factory = slideFactory[type];
     if (!factory) return;
     const slides = [...(deck.slides ?? [])];
-    const insertAt =
-      currentSlideIndex < 0 ? slides.length : currentSlideIndex + 1;
+    const insertAt = currentSlideIndex < 0 ? slides.length : currentSlideIndex + 1;
     slides.splice(insertAt, 0, factory());
     deck = { ...deck, slides };
     currentSlideIndex = insertAt;
@@ -180,71 +177,75 @@
         on:close={handleCancelMedia}
       />
     </div>
-  {:else}
+  {/if}
+
+  <div
+    class="editor-workspace"
+    class:right-hidden={!rightBarVisible}
+    class:media-hidden={mode === "media"}
+    style={`--left-width:${leftWidth}px`}
+  >
     <div
-      class="editor-workspace"
-      class:right-hidden={!rightBarVisible}
-      style={`--left-width:${leftWidth}px`}
+      bind:this={leftRegion}
+      class="region left"
+      class:focused={editorFocus === "left"}
+      role="region"
+      aria-label="Slide sidebar"
+      tabindex="0"
+      on:click={() => setFocus("left")}
+      on:focusin={() => setFocus("left")}
     >
-      <div
-        bind:this={leftRegion}
-        class="region left"
-        class:focused={editorFocus === "left"}
-        role="region"
-        aria-label="Slide sidebar"
-        tabindex="0"
-        on:click={() => setFocus("left")}
-        on:focusin={() => setFocus("left")}
-      >
-        <SlideSideBar bind:deck bind:currentSlideIndex {imagesList} />
-      </div>
-
-      <div
-        class="resize-handle"
-        class:resizing
-        role="separator"
-        aria-orientation="vertical"
-        aria-label="Resize slide sidebar"
-        on:pointerdown={startResize}
-        on:pointermove={resizePanel}
-        on:pointerup={stopResize}
-        on:pointercancel={stopResize}
-      ></div>
-
-      <div
-        bind:this={centerRegion}
-        class="region center"
-        class:focused={editorFocus === "center"}
-        role="region"
-        aria-label="Slide workspace"
-        tabindex="0"
-        on:click={() => setFocus("center")}
-        on:focusin={() => setFocus("center")}
-      >
-        <Slides
-          {deck}
-          bind:currentSlideIndex
-          {imagesList}
-          on:update={handleSlideUpdate}
-          on:setMode={handleRequestMedia}
-        />
-      </div>
-
-      {#if rightBarVisible}
-        <div
-          bind:this={rightRegion}
-          class="region right"
-          class:focused={editorFocus === "right"}
-          role="region"
-          aria-label="Right sidebar"
-          tabindex="0"
-          on:click={() => setFocus("right")}
-          on:focusin={() => setFocus("right")}
-        >
-         <RightBar bind:deck on:setMode={handleRequestMedia} />
-        </div>
-      {/if}
+      <SlideSideBar bind:deck bind:currentSlideIndex {imagesList} />
     </div>
+
+    <div
+      class="resize-handle"
+      class:resizing
+      role="separator"
+      aria-orientation="vertical"
+      aria-label="Resize slide sidebar"
+      on:pointerdown={startResize}
+      on:pointermove={resizePanel}
+      on:pointerup={stopResize}
+      on:pointercancel={stopResize}
+    ></div>
+
+    <div
+      bind:this={centerRegion}
+      class="region center"
+      class:focused={editorFocus === "center"}
+      role="region"
+      aria-label="Slide workspace"
+      tabindex="0"
+      on:click={() => setFocus("center")}
+      on:focusin={() => setFocus("center")}
+    >
+      <Slides
+        {deck}
+        bind:currentSlideIndex
+        {imagesList}
+        on:update={handleSlideUpdate}
+        on:setMode={handleRequestMedia}
+      />
+    </div>
+
+    {#if rightBarVisible}
+      <div
+        bind:this={rightRegion}
+        class="region right"
+        class:focused={editorFocus === "right"}
+        role="region"
+        aria-label="Right sidebar"
+        tabindex="0"
+        on:click={() => setFocus("right")}
+        on:focusin={() => setFocus("right")}
+      >
+        <RightBar bind:deck on:setMode={handleRequestMedia} />
+      </div>
+    {/if}
+  </div>
+
+  {#if mode !== "media"}
     <div class="focus-indicator">Focus: {editorFocus}</div>
   {/if}
 </div>
@@ -275,6 +276,9 @@
   }
   .editor-workspace.right-hidden {
     grid-template-columns: var(--left-width) 5px minmax(0, 1fr) 0;
+  }
+  .editor-workspace.media-hidden {
+    display: none;
   }
   .media-workspace {
     flex: 1;
