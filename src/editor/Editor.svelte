@@ -1,4 +1,3 @@
-
 <svelte:options runes={false} />
 
 <script>
@@ -7,10 +6,9 @@
   import SlideSideBar from "./slideSideBar/SlideSideBar.svelte";
   import RightBar from "./rightBar/RightBar.svelte";
   import AssetAssignment from "./components/AssetAssignment.svelte";
-  import { slideFactory, ContentTypes } from "../../core/index.js";
-  import { requestMedia } from "./js/requestMedia.js";
-  import { recieveMedia } from "./js/recieveMedia.js";
-
+  import { slideFactory } from "../../core/index.js";
+  import { ReceiveMedia } from "./js/ReceiveMedia.js";
+  
   export let deck = { slides: [] };
   export let currentSlideIndex = -1;
   export let onExport = () => {};
@@ -31,7 +29,6 @@
   let rightRegion;
   let leftWidth = 220;
   let resizing = false;
-  let mediaTarget = null;
 
   async function loadAssets() {
     try {
@@ -42,101 +39,34 @@
     }
   }
 
-  function setMode(value, target = null) {
-    if (value === "media") {
-      mediaTarget = target;
-      loadAssets();
-    }
+  // ============ MEDIA SECTION ============
+
+  const recMedia = new ReceiveMedia();
+
+  // Connect ReceiveMedia to Editor
+  recMedia.setMode = (value) => setMode(value);
+  recMedia.getDeck = () => deck;
+  recMedia.updateDeck = (updatedDeck) => (deck = updatedDeck);
+
+  function setMode(value) {
     mode = value;
+    if (value === "media") loadAssets();
   }
 
-function handleRequestMedia(event) {
-  requestMedia({
-    setMode,
-    slideIndex: currentSlideIndex,
-    slideType: currentSlide?.type,
-    itemIndex: event.detail?.itemIndex,
-    spItemIndex: event.detail?.spItemIndex ?? null
-  });
-}
-function handleReceiveMedia(event) {
-  recieveMedia({
-    asset: event.detail,
-    target: mediaTarget,
-    setMode,
-    applyAsset: ({ asset, slideIndex, slideType, itemIndex, spItemIndex }) => {
-      if (!asset?.slug || !Number.isInteger(slideIndex) || !Number.isInteger(itemIndex)) return;
+  function handleRequestMedia(event) {
+    // console.log("1. EDITOR RECEIVED REQUEST:", event.detail);
+    recMedia.request(event.detail);
+  }
+  
+  function handleReceiveMedia(event) {
+    console.log("1. Media Recieved :", event.detail);
+    recMedia.receive(event.detail);
+  }
 
-      const slides = [...deck.slides];
-      const slide = slides[slideIndex];
-      if (!slide?.data?.[itemIndex]) return;
-
-      const data = [...slide.data];
-
-      switch (slideType) {
-        case 'imageSlide': {
-          const item = data[itemIndex];
-          data[itemIndex] = { ...item, content: asset.slug };
-          break;
-        }
-
-        case 'imageWithText': {
-          const item = data[itemIndex];
-          data[itemIndex] = { ...item, content: asset.slug };
-          break;
-        }
-
-        case 'imageAndBullets': {
-          const item = data[itemIndex];
-          data[itemIndex] = { ...item, content: asset.slug };
-          break;
-        }
-
-        case 'imageGrid': {
-          const item = data[itemIndex];
-          const content = typeof item.content === 'string'
-            ? { image: item.content, caption: '' }
-            : (item.content ?? { image: '', caption: '' });
-
-          data[itemIndex] = {
-            ...item,
-            content: { ...content, image: asset.slug }
-          };
-          break;
-        }
-
-        case 'narrationSlide': {
-          const item = data[itemIndex];
-          data[itemIndex] = { ...item, content: asset.slug };
-          break;
-        }
-
-        case 'eq': {
-          if (!Number.isInteger(spItemIndex)) return;
-
-          const line = data[itemIndex];
-          const spItems = [...(line.spItems ?? [])];
-          if (!spItems[spItemIndex]) return;
-
-          spItems[spItemIndex] = {
-            ...spItems[spItemIndex],
-            content: asset.slug
-          };
-
-          data[itemIndex] = { ...line, spItems };
-          break;
-        }
-
-        default:
-          console.warn('Media update: unsupported slide type:', slideType);
-          return;
-      }
-
-      slides[slideIndex] = { ...slide, data };
-      deck = { ...deck, slides };
-    }
-  });
-}
+  function handleCancelMedia() {
+    recMedia.cancel();
+  }
+  // ============ MEDIA SECTION END ============
 
   function handleSlideUpdate(event) {
     const { index, slide } = event.detail;
@@ -159,14 +89,15 @@ function handleReceiveMedia(event) {
     const regions = {
       left: leftRegion,
       center: centerRegion,
-      right: rightRegion
+      right: rightRegion,
     };
     regions[area]?.focus();
     setFocus(area);
   }
 
   function handleKeydown(event) {
-    if (mode !== "edit" || !event.altKey || event.ctrlKey || event.shiftKey) return;
+    if (mode !== "edit" || !event.altKey || event.ctrlKey || event.shiftKey)
+      return;
     const areas = { "1": "left", "2": "center", "3": "right" };
     const area = areas[event.key];
     if (!area) return;
@@ -195,7 +126,8 @@ function handleReceiveMedia(event) {
     const factory = slideFactory[type];
     if (!factory) return;
     const slides = [...(deck.slides ?? [])];
-    const insertAt = currentSlideIndex < 0 ? slides.length : currentSlideIndex + 1;
+    const insertAt =
+      currentSlideIndex < 0 ? slides.length : currentSlideIndex + 1;
     slides.splice(insertAt, 0, factory());
     deck = { ...deck, slides };
     currentSlideIndex = insertAt;
@@ -204,7 +136,7 @@ function handleReceiveMedia(event) {
 
   function downloadDeck() {
     const blob = new Blob([JSON.stringify(deck, null, 2)], {
-      type: "application/json"
+      type: "application/json",
     });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
@@ -218,7 +150,7 @@ function handleReceiveMedia(event) {
     try {
       localStorage.setItem(
         `taleem-deck-${deck.slug || deck.name || "untitled"}`,
-        JSON.stringify(deck)
+        JSON.stringify(deck),
       );
       await onExport(deck);
       console.log("Deck saved");
@@ -243,8 +175,9 @@ function handleReceiveMedia(event) {
       <AssetAssignment
         slide={currentSlide}
         assets={availableAssets}
+        requestId={recMedia.requestId}
         on:select={handleReceiveMedia}
-        on:close={() => setMode("edit")}
+        on:close={handleCancelMedia}
       />
     </div>
   {:else}
@@ -308,7 +241,7 @@ function handleReceiveMedia(event) {
           on:click={() => setFocus("right")}
           on:focusin={() => setFocus("right")}
         >
-          <RightBar bind:deck {imagesList} />
+         <RightBar bind:deck on:setMode={handleRequestMedia} />
         </div>
       {/if}
     </div>
@@ -317,36 +250,77 @@ function handleReceiveMedia(event) {
 </div>
 
 <style>
-  * { box-sizing: border-box; }
+  * {
+    box-sizing: border-box;
+  }
   .editor {
-    width:100%;height:100vh;min-height:0;margin:0;padding:0;
-    background:#171717;color:#e5e5e5;font-family:system-ui,sans-serif;
-    display:flex;flex-direction:column;overflow:hidden;
+    width: 100%;
+    height: 100vh;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    background: #171717;
+    color: #e5e5e5;
+    font-family: system-ui, sans-serif;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
   }
   .editor-workspace {
-    display:grid;grid-template-columns:var(--left-width) 5px minmax(0,1fr) 280px;
-    flex:1;min-height:0;overflow:hidden;
+    display: grid;
+    grid-template-columns: var(--left-width) 5px minmax(0, 1fr) 280px;
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
   }
-  .editor-workspace.right-hidden { grid-template-columns:var(--left-width) 5px minmax(0,1fr) 0; }
-  .media-workspace { flex:1;min-height:0;overflow:hidden; }
+  .editor-workspace.right-hidden {
+    grid-template-columns: var(--left-width) 5px minmax(0, 1fr) 0;
+  }
+  .media-workspace {
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+  }
   .region {
-    min-width:0;min-height:0;height:100%;outline:none;overflow:hidden;
-    border:1px solid transparent;
+    min-width: 0;
+    min-height: 0;
+    height: 100%;
+    outline: none;
+    overflow: hidden;
+    border: 1px solid transparent;
   }
-  .region.left { border-right-color:#333; }
-  .region.right { border-left-color:#333; }
+  .region.left {
+    border-right-color: #333;
+  }
+  .region.right {
+    border-left-color: #333;
+  }
   .region.focused {
-    border-color:rgba(96,165,250,.45);
-    box-shadow:inset 0 0 0 1px rgba(96,165,250,.12);
+    border-color: rgba(96, 165, 250, 0.45);
+    box-shadow: inset 0 0 0 1px rgba(96, 165, 250, 0.12);
   }
   .resize-handle {
-    cursor:col-resize;background:#292929;position:relative;z-index:5;
-    touch-action:none;
+    cursor: col-resize;
+    background: #292929;
+    position: relative;
+    z-index: 5;
+    touch-action: none;
   }
-  .resize-handle:hover,.resize-handle.resizing { background:#60a5fa; }
+  .resize-handle:hover,
+  .resize-handle.resizing {
+    background: #60a5fa;
+  }
   .focus-indicator {
-    position:fixed;bottom:8px;left:50%;transform:translateX(-50%);
-    background:#292929;color:#aaa;padding:5px 12px;border-radius:5px;
-    font-size:11px;pointer-events:none;z-index:100;
+    position: fixed;
+    bottom: 8px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #292929;
+    color: #aaa;
+    padding: 5px 12px;
+    border-radius: 5px;
+    font-size: 11px;
+    pointer-events: none;
+    z-index: 100;
   }
 </style>

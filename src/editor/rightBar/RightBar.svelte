@@ -1,13 +1,16 @@
 <script>
-	import BackgroundPanels from './BackgroundPanels.svelte';
-	export let deck;
-	export let imagesList;
+  import { createEventDispatcher } from 'svelte';
+  import BackgroundPanels from './BackgroundPanels.svelte';
+
+  export let deck;
+  const dispatch = createEventDispatcher();
+
+  function handleSetMode(event) {
+    console.log("RIGHTBAR RECEIVED:", event.detail);
+    dispatch('setMode', event.detail);
+  }
 </script>
 
 <div class="right-bar">
-	<BackgroundPanels bind:deck {imagesList} />
+  <BackgroundPanels bind:deck on:setMode={handleSetMode} />
 </div>
-
-<style>
-	.right-bar { width:100%; height:100%; min-height:0; overflow-y:auto; background:#111827; }
-</style>

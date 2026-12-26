@@ -15,7 +15,7 @@
   }
 </script>
 
-<button type="button" class:has-image={!!src && !imageFailed} class="import-media" title={src && !imageFailed ? 'Replace image' : label} on:click={() => dispatch('setMode', 'media')}>
+<button type="button" class:has-image={!!src && !imageFailed} class="import-media" title={src && !imageFailed ? 'Replace image' : label} on:click={() => dispatch('request')}>
   {#if src && !imageFailed}
     <img src={src} alt="Selected image" on:error={() => imageFailed = true}/>
     <span class="replace-label">↻ Replace image</span>

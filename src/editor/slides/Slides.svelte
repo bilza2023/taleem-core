@@ -129,6 +129,7 @@
     {#if currentSlide}
       <SlideAdapter
         slide={currentSlide}
+        slideIndex={currentSlideIndex}
         {viewMode}
         currentTime={previewTime}
         width={1280}

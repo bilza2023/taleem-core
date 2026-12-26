@@ -3,7 +3,7 @@
   import { createEventDispatcher } from 'svelte';
 
   const dispatch = createEventDispatcher();
-
+export let slideIndex = -1;
   export let slide = null;
   export let viewMode = 'editor';
   export let runningTime;
@@ -75,19 +75,20 @@
 </script>
 
 {#if component}
-  <svelte:component
-    this={component}
-    {slide}
-    {runningTime}
-    {currentTime}
-    {width}
-    {height}
-    {theme}
-    {background}
-    {backgroundImageUrl}
-    on:update={handleUpdate}
-    on:setMode={handleSetMode}
-  />
+<svelte:component
+  this={component}
+  {slide}
+  {slideIndex}
+  {runningTime}
+  {currentTime}
+  {width}
+  {height}
+  {theme}
+  {background}
+  {backgroundImageUrl}
+  on:update={handleUpdate}
+  on:setMode={handleSetMode}
+/>
 {:else}
   <div class="unsupported">Unsupported slide type: {slide?.type ?? 'Unknown'}</div>
 {/if}
