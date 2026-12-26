@@ -1,7 +1,6 @@
-
 <script>
-  import { createEventDispatcher, onDestroy, onMount } from 'svelte';
-  import SlideAdapter from './SlideAdapter.svelte';
+  import { createEventDispatcher, onDestroy, onMount } from "svelte";
+  import SlideAdapter from "./SlideAdapter.svelte";
 
   export let deck = { slides: [] };
   export let currentSlideIndex = -1;
@@ -12,22 +11,22 @@
   let images = [];
   let previousSlideIndex = currentSlideIndex;
 
-  let viewMode = 'player';
+  let viewMode = "player";
   let previewTime = 0;
   let playing = false;
   let previewTimer;
 
   $: currentSlide = deck?.slides?.[currentSlideIndex] ?? null;
   $: background = deck?.background ?? {};
-  $: backgroundImageUrl = images.find(
-    image => image.slug === background.backgroundImage
-  )?.url ?? '';
+  $: backgroundImageUrl =
+    images.find((image) => image.slug === background.backgroundImage)?.url ??
+    "";
 
   onMount(async () => {
     try {
       images = await imagesList();
     } catch (error) {
-      console.error('Slides: unable to load images', error);
+      console.error("Slides: unable to load images", error);
     }
   });
 
@@ -35,18 +34,18 @@
     previousSlideIndex = currentSlideIndex;
     stopPreview();
     previewTime = 0;
-    if (viewMode === 'player') startPreview();
+    if (viewMode === "player") startPreview();
   }
 
   function handleUpdate(event) {
-    dispatch('update', {
+    dispatch("update", {
       index: currentSlideIndex,
-      slide: event.detail
+      slide: event.detail,
     });
   }
 
   function handleSetMode(event) {
-    dispatch('setMode', event.detail);
+    dispatch("setMode", event.detail);
   }
 
   function stopPreview() {
@@ -71,14 +70,14 @@
 
   function showEditor() {
     stopPreview();
-    viewMode = 'editor';
+    viewMode = "editor";
     previewTime = 0;
   }
 
   function showPlayer() {
     stopPreview();
     previewTime = 0;
-    viewMode = 'player';
+    viewMode = "player";
     startPreview();
   }
 
@@ -86,21 +85,41 @@
     if (playing) stopPreview();
     else startPreview();
   }
+  function handleKeydown(event) {
+    if (!event.altKey || event.ctrlKey || event.shiftKey) return;
 
+    // Don't intercept shortcuts while typing
+    if (["INPUT", "TEXTAREA", "SELECT"].includes(event.target?.tagName)) return;
+
+    if (event.key.toLowerCase() === "e") {
+      event.preventDefault();
+      showEditor();
+    }
+
+    if (event.key.toLowerCase() === "p") {
+      event.preventDefault();
+      showPlayer();
+    }
+  }
   onDestroy(stopPreview);
 </script>
 
+<svelte:window on:keydown={handleKeydown} />
 <div class="slides">
   <div class="toolbar">
     <div class="view-switch">
-      <button class:active={viewMode === 'editor'} on:click={showEditor}>Editor</button>
-      <button class:active={viewMode === 'player'} on:click={showPlayer}>Preview</button>
+      <button class:active={viewMode === "editor"} on:click={showEditor}>
+        Editor
+      </button>
+      <button class:active={viewMode === "player"} on:click={showPlayer}>
+        Preview
+      </button>
     </div>
 
-    {#if viewMode === 'player'}
+    {#if viewMode === "player"}
       <div class="playback">
         <span>{previewTime}s</span>
-        <button on:click={togglePlayback}>{playing ? 'Pause' : 'Play'}</button>
+        <button on:click={togglePlayback}>{playing ? "Pause" : "Play"}</button>
         <button on:click={restartPreview}>Restart</button>
       </div>
     {/if}
@@ -117,10 +136,10 @@
         {background}
         {backgroundImageUrl}
         theme={{
-          text:'#e5e5e5',
-          panel:'#202938',
-          border:'#35445b',
-          accent:'#60a5fa'
+          text: "#e5e5e5",
+          panel: "#202938",
+          border: "#35445b",
+          accent: "#60a5fa",
         }}
         on:update={handleUpdate}
         on:setMode={handleSetMode}
@@ -132,12 +151,56 @@
 </div>
 
 <style>
-  .slides { width:100%; height:100%; min-height:0; display:flex; flex-direction:column; background:#171717; color:#e5e5e5; }
-  .toolbar { display:flex; align-items:center; justify-content:space-between; padding:10px 14px; background:#202020; border-bottom:1px solid #333; }
-  .view-switch,.playback { display:flex; align-items:center; gap:8px; }
-  button { padding:7px 14px; background:#292929; color:#ccc; border:1px solid #444; border-radius:5px; cursor:pointer; }
-  button:hover { background:#383838; }
-  button.active { background:#263b56; border-color:#60a5fa; color:white; }
-  .workspace { flex:1; min-height:0; display:flex; align-items:center; justify-content:center; padding:20px; overflow:auto; }
-  .empty { color:#888; font-size:14px; }
+  .slides {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    background: #171717;
+    color: #e5e5e5;
+  }
+  .toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 14px;
+    background: #202020;
+    border-bottom: 1px solid #333;
+  }
+  .view-switch,
+  .playback {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  button {
+    padding: 7px 14px;
+    background: #292929;
+    color: #ccc;
+    border: 1px solid #444;
+    border-radius: 5px;
+    cursor: pointer;
+  }
+  button:hover {
+    background: #383838;
+  }
+  button.active {
+    background: #263b56;
+    border-color: #60a5fa;
+    color: white;
+  }
+  .workspace {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    overflow: auto;
+  }
+  .empty {
+    color: #888;
+    font-size: 14px;
+  }
 </style>

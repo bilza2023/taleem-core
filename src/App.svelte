@@ -4,6 +4,7 @@
 
   const ASSET_BASE = "/content/images/";
 
+  
 const images = [
   { slug: "banner.webp", url: `${ASSET_BASE}banner.webp` },
   { slug: "space.webp", url: `${ASSET_BASE}space.webp` },

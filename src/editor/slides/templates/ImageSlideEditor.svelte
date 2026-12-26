@@ -1,11 +1,11 @@
 
 <script>
   import { createEventDispatcher } from 'svelte';
+  import ImportMedia from '../../components/ImportMedia.svelte';
   import { ContentTypes, LayoutType } from '../../../../core/index.js';
 
   const dispatch = createEventDispatcher();
   export let slide = {};
-  export let runningTime = 0;
 
   $: data = Array.isArray(slide?.data) ? slide.data : [];
   $: imageIndex = data.findIndex(item => item?.name === ContentTypes.IMAGE);
@@ -18,60 +18,71 @@
     dispatch('update', { ...slide, data: updatedData });
   }
 
-  function updateShowAt(event) {
-    updateItem({ showAt: Number(event.currentTarget.value) || 0 });
-  }
-
-  function setShowAt() {
-    updateItem({ showAt: runningTime ?? 0 });
-  }
-
   function updateLayout(event) {
     updateItem({ layout: event.currentTarget.value });
   }
 </script>
 
-{#if imageItem}
-  <div class="field-editor">
-    <div class="toolbar">
-      <strong>Image</strong>
-      <div class="controls">
-        <label>
-          Layout
-          <select value={imageItem.layout ?? LayoutType.COVER} on:change={updateLayout}>
-            <option value={LayoutType.COVER}>Cover</option>
-            <option value={LayoutType.CONTAIN}>Fit</option>
-          </select>
-        </label>
-        <div class="showat">
-          <span>Show</span>
-          <input type="number" step="0.1" min="0" value={imageItem.showAt ?? 0} on:input={updateShowAt}/>
-          <button type="button" on:click={setShowAt} title="Use Current Time">⏱</button>
+<div class="editor">
+  <header>
+    <div class="eyebrow">SLIDE CONTENT</div>
+    <h2>Image Slide</h2>
+    <p>Choose an image and configure its display layout.</p>
+  </header>
+
+  {#if imageItem}
+    <section class="field-card">
+      <div class="field-heading">
+        <div>
+          <span class="number">01</span>
+          <strong>Image</strong>
         </div>
+        <span class="hint">{imageItem.content || 'No image selected'}</span>
       </div>
-    </div>
-    <div class="image-picker-row">
-      <button type="button" on:click={() => dispatch('setMode', 'media')}>
-        🖼 Select Image
-      </button>
-      {#if isSvg}
-        <a class="edit-svg" href={`/super/edit/svg?slug=${encodeURIComponent(imageItem.content)}`} target="_blank" rel="noopener noreferrer">✏ Edit SVG ↗</a>
-      {/if}
-    </div>
-  </div>
-{/if}
+
+      <div class="controls">
+        <ImportMedia on:setMode={(event) => dispatch('setMode', event.detail)} />
+        {#if isSvg}
+          <a class="edit-svg" href={`/super/edit/svg?slug=${encodeURIComponent(imageItem.content)}`} target="_blank" rel="noopener noreferrer">✏ Edit SVG ↗</a>
+        {/if}
+      </div>
+    </section>
+
+    <section class="field-card">
+      <div class="field-heading">
+        <div>
+          <span class="number">02</span>
+          <strong>Layout</strong>
+        </div>
+        <span class="hint">How the image fits the slide</span>
+      </div>
+
+      <select value={imageItem.layout ?? LayoutType.COVER} on:change={updateLayout}>
+        <option value={LayoutType.COVER}>Cover</option>
+        <option value={LayoutType.CONTAIN}>Fit / Contain</option>
+      </select>
+    </section>
+  {:else}
+    <p class="empty">No image field found in this slide.</p>
+  {/if}
+</div>
 
 <style>
-  .field-editor{margin-bottom:12px}
-  .toolbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}
-  .toolbar strong,.showat{color:var(--theme-text)}
-  .controls{display:flex;align-items:center;gap:14px}
-  .controls label{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--theme-text)}
-  .controls select{padding:3px 8px;background:var(--theme-panel);border:1px solid var(--theme-border);border-radius:3px;color:var(--theme-text)}
-  .showat{display:flex;align-items:center;gap:4px;font-size:12px}
-  .showat input{width:76px;min-width:76px;padding:2px 4px;text-align:right;background:var(--theme-panel);border:1px solid var(--theme-border);border-radius:3px;color:var(--theme-text)}
-  .showat button{padding:2px 6px;cursor:pointer;background:var(--theme-panel);border:1px solid var(--theme-border);border-radius:3px;color:var(--theme-text)}
-  .image-picker-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-  .edit-svg{white-space:nowrap;font-size:12px;color:#72b7ff;text-decoration:none;border:1px solid var(--theme-border);border-radius:4px;padding:5px 9px}
-  .edit-svg:hover{background:var(--theme-panel);text-decoration:underline}
+  .editor{width:100%;max-width:1100px;margin:auto;padding:30px 32px;box-sizing:border-box;background:#171f2d;border:1px solid #3b4c65;border-radius:12px;display:flex;flex-direction:column;gap:22px}
+  header{padding-bottom:18px;border-bottom:1px solid #35445b}
+  .eyebrow{color:#60a5fa;font-size:11px;font-weight:800;letter-spacing:2px;margin-bottom:9px}
+  h2{margin:0;color:#f1f5f9;font-size:24px}
+  header p{margin:7px 0 0;color:#94a3b8;font-size:14px}
+  .field-card{padding:20px;background:#202c3e;border:1px solid #40516b;border-radius:9px;display:flex;flex-direction:column;gap:16px}
+  .field-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .field-heading>div{display:flex;align-items:center;gap:12px}
+  .number{color:#60a5fa;font-size:12px;font-weight:800}
+  .field-heading strong{color:#e2e8f0;font-size:16px}
+  .hint{color:#8192aa;font-size:12px;overflow-wrap:anywhere}
+  .controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  select{width:100%;padding:13px 14px;background:#111a29;color:#f1f5f9;border:1px solid #50627d;border-radius:7px;font-size:14px}
+  select:focus{outline:1px solid #60a5fa}
+  .edit-svg{color:#72b7ff;text-decoration:none;border:1px solid #50627d;border-radius:6px;padding:9px 12px;font-size:13px}
+  .edit-svg:hover{background:#263b56}
+  .empty{color:#94a3b8;padding:20px}
 </style>

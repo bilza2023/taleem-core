@@ -1,12 +1,11 @@
 
-
 <script>
   import { createEventDispatcher } from 'svelte';
+  import ImportMedia from '../../components/ImportMedia.svelte';
   import { ContentTypes } from '../../../../core/index.js';
 
   const dispatch = createEventDispatcher();
   export let slide = {};
-  export let runningTime = 0;
 
   const icons = ['💡','📘','📚','🧠','🔬','🧪','⚙️','🔭','🌍','🌱','☀️','⚡','💧','🔥','❤️','⭐','🎯','📝','✏️','📊','📈','🔢','➕','➖','✖️','➗','🧮','✅','❌','⚠️','❓','❗','🔍','💻','📱','🏠','🚀','🎨','🎵','🔒','🔑','🧲','🧬','🦠','🌡️','⏳','📐','📏','📦','🔄'];
 
@@ -26,13 +25,12 @@
   $: filteredIcons = icons.filter(icon => icon.includes(search));
 
   function emitUpdate(updatedData) {
-    if (!slide) return;
     dispatch('update', { ...slide, data: updatedData });
   }
 
   function addItem(type) {
     const content = type === ContentTypes.ICON ? { icon: '💡', caption: '' } : '';
-    emitUpdate([...data, { name: type, content, showAt: runningTime ?? 0 }]);
+    emitUpdate([...data, { name: type, content }]);
   }
 
   function deleteItem(index) {
@@ -47,10 +45,6 @@
 
   function updateContent(index, content) {
     updateItem(index, { content });
-  }
-
-  function updateShowAt(index, value) {
-    updateItem(index, { showAt: Number(value) || 0 });
   }
 
   function updateIconContent(index, patch) {
@@ -76,35 +70,38 @@
   }
 </script>
 
-<div class="narration-editor">
-  <div class="toolbar">
+<div class="editor">
+  <header>
+    <div class="eyebrow">SLIDE CONTENT</div>
+    <h2>Narration</h2>
+    <p>Build a sequence of text, images and visual elements.</p>
+  </header>
+
+  <div class="sequence-heading">
     <strong>Narration Sequence</strong>
     <span>{data.length} items</span>
   </div>
 
   {#each data as item, i (i)}
     <section class="item">
-      <header class="item-header">
-        <strong>{item.name} {i + 1}</strong>
-        <div class="timing">
-          <span>Show</span>
-          <input type="number" min="0" step="0.1" value={item.showAt ?? 0} on:input={e => updateShowAt(i, e.currentTarget.value)}/>
-          <button type="button" title="Use Current Time" on:click={() => updateShowAt(i, runningTime)}>⏱</button>
-          <button type="button" title="Delete item" on:click={() => deleteItem(i)}>✖</button>
+      <div class="item-header">
+        <div class="item-title">
+          <span class="number">{String(i + 1).padStart(2, '0')}</span>
+          <strong>{item.name}</strong>
         </div>
-      </header>
+        <button type="button" class="delete" title="Delete item" on:click={() => deleteItem(i)}>✕</button>
+      </div>
 
       {#if item.name === ContentTypes.IMAGE}
-        <label class="text-field">
-          Image slug
-          <input value={item.content ?? ''} placeholder="image-name.webp" on:input={e => updateContent(i, e.currentTarget.value)}/>
-        </label>
+        <div class="image-editor">
+          <ImportMedia on:setMode={event => dispatch('setMode', event.detail)}/>
+        </div>
 
       {:else if item.name === ContentTypes.ICON}
         <div class="icon-editor">
           <button type="button" class="icon-preview" title="Choose icon" on:click={() => openPicker(i, item)}>
             <span>{item.content?.icon || '＋'}</span>
-            <small>Change</small>
+            <small>Change icon</small>
           </button>
           <div class="caption-field">
             <label>Caption</label>
@@ -116,21 +113,21 @@
           <div class="picker">
             <div class="picker-header">
               <strong>Choose an icon</strong>
-              <button type="button" on:click={() => activePicker = -1}>✖</button>
+              <button type="button" on:click={() => activePicker = -1}>✕</button>
             </div>
-            <input class="search" type="search" bind:value={search} placeholder="Search Unicode icons..."/>
+            <input class="search" type="search" bind:value={search} placeholder="Search icons..."/>
             <div class="icon-grid">
               {#each filteredIcons as icon}
-                <button type="button" class="icon-option" on:click={() => selectIcon(i, icon)}><span>{icon}</span></button>
+                <button type="button" class="icon-option" on:click={() => selectIcon(i, icon)}>{icon}</button>
               {/each}
             </div>
             <div class="custom">
-              <strong>Custom UTF-8 icon</strong>
+              <strong>Custom icon</strong>
               <div class="custom-row">
                 <input value={customIcon} placeholder="Paste emoji or Unicode character" on:input={e => setCustomIcon(i, e.currentTarget.value)}/>
                 <span>{customIcon}</span>
               </div>
-              <button type="button" on:click={() => activePicker = -1}>Done</button>
+              <button type="button" class="done" on:click={() => activePicker = -1}>Done</button>
             </div>
           </div>
         {/if}
@@ -144,40 +141,52 @@
     </section>
   {/each}
 
-  <div class="add-item">
-    {#each itemTypes as type}
-      <button type="button" on:click={() => addItem(type.value)}>+ {type.label}</button>
-    {/each}
+  <div class="add-section">
+    <span class="add-label">ADD CONTENT</span>
+    <div class="add-item">
+      {#each itemTypes as type}
+        <button type="button" on:click={() => addItem(type.value)}>+ {type.label}</button>
+      {/each}
+    </div>
   </div>
 </div>
 
 <style>
-  .narration-editor{display:flex;flex-direction:column;gap:9px}
-  .toolbar,.item-header,.picker-header{display:flex;align-items:center;justify-content:space-between;gap:8px}
-  .toolbar{color:var(--theme-text)}
-  .toolbar span{font-size:12px;opacity:.65}
-  .item{padding:9px;border:1px solid var(--theme-border);border-radius:5px;display:grid;gap:8px}
-  .item-header{color:var(--theme-text);text-transform:capitalize}
-  .timing{display:flex;align-items:center;gap:5px;font-size:12px}
-  .timing input{width:70px;padding:4px}
-  button{padding:5px 8px;cursor:pointer;background:var(--theme-panel);border:1px solid var(--theme-border);border-radius:3px;color:var(--theme-text)}
-  .icon-editor{display:flex;align-items:center;gap:10px}
-  .icon-preview{width:58px;min-width:58px;height:58px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
-  .icon-preview span{font-size:28px}
-  .icon-preview small{font-size:9px}
-  .caption-field,.text-field{flex:1;min-width:0;display:grid;gap:5px;color:var(--theme-text);font-size:12px}
-  textarea,input{box-sizing:border-box;background:#0d192e;color:#e2e8f0;border:1px solid #2b4264;border-radius:4px;padding:7px;font:inherit}
-  textarea{width:100%;resize:vertical}
-  .picker{padding:10px;background:var(--theme-panel);border:1px solid var(--theme-border);border-radius:6px;display:grid;gap:9px}
-  .picker-header{color:var(--theme-text)}
+  .editor{width:100%;max-width:1100px;margin:auto;padding:30px 32px;background:#171f2d;border:1px solid #3b4c65;border-radius:12px;display:flex;flex-direction:column;gap:16px;box-sizing:border-box}
+  header{padding-bottom:18px;border-bottom:1px solid #35445b}
+  .eyebrow,.add-label{color:#60a5fa;font-size:11px;font-weight:800;letter-spacing:2px}
+  .eyebrow{margin-bottom:9px}
+  h2{margin:0;color:#f1f5f9;font-size:24px}
+  header p{margin:7px 0 0;color:#94a3b8;font-size:14px}
+  .sequence-heading{display:flex;justify-content:space-between;align-items:center;color:#e2e8f0;font-size:14px}
+  .sequence-heading span{color:#8192aa;font-size:12px}
+  .item{padding:16px 18px;background:#202c3e;border:1px solid #40516b;border-radius:9px;display:flex;flex-direction:column;gap:14px}
+  .item-header,.item-title{display:flex;align-items:center;gap:10px}
+  .item-header{justify-content:space-between}
+  .item-title strong{color:#e2e8f0;font-size:14px;text-transform:capitalize}
+  .number{color:#60a5fa;font-size:12px;font-weight:800}
+  button{padding:8px 11px;background:#263b56;color:#e2e8f0;border:1px solid #50627d;border-radius:5px;cursor:pointer}
+  button:hover{background:#345174}
+  .delete{padding:5px 9px;background:transparent;color:#fca5a5;border-color:#50627d}
+  .image-editor{display:flex;align-items:center;gap:10px}
+  .icon-editor{display:flex;align-items:center;gap:14px}
+  .icon-preview{width:76px;min-width:76px;height:76px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+  .icon-preview span{font-size:32px}
+  .icon-preview small{font-size:10px}
+  .caption-field,.text-field{flex:1;min-width:0;display:grid;gap:7px;color:#cbd5e1;font-size:12px}
+  textarea,input{box-sizing:border-box;background:#111a29;color:#f1f5f9;border:1px solid #50627d;border-radius:7px;padding:11px;font:inherit}
+  textarea{width:100%;resize:vertical;min-height:65px}
+  .picker{padding:12px;background:#171f2d;border:1px solid #40516b;border-radius:8px;display:grid;gap:10px}
+  .picker-header{display:flex;align-items:center;justify-content:space-between;color:#e2e8f0}
   .search{width:100%}
-  .icon-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(42px,1fr));gap:5px;max-height:200px;overflow-y:auto}
-  .icon-option{min-height:42px;font-size:23px}
-  .custom{display:grid;gap:6px;padding-top:9px;border-top:1px solid var(--theme-border);color:var(--theme-text);font-size:12px}
+  .icon-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:6px;max-height:200px;overflow-y:auto}
+  .icon-option{min-height:44px;font-size:23px;padding:4px}
+  .custom{display:grid;gap:8px;padding-top:12px;border-top:1px solid #35445b;color:#cbd5e1;font-size:12px}
   .custom-row{display:flex;align-items:center;gap:10px}
   .custom-row input{flex:1;min-width:0}
   .custom-row span{font-size:28px;min-width:35px;text-align:center}
-  .custom button{justify-self:end}
-  .add-item{display:flex;flex-wrap:wrap;gap:7px}
-  @media(max-width:500px){.icon-grid{grid-template-columns:repeat(5,minmax(0,1fr))}.item-header{align-items:flex-start;flex-direction:column}.icon-editor{align-items:flex-start}}
+  .done{justify-self:end}
+  .add-section{display:grid;gap:10px;padding-top:8px}
+  .add-item{display:flex;flex-wrap:wrap;gap:8px}
+  @media(max-width:650px){.editor{padding:18px}.icon-editor{align-items:flex-start}.item{padding:13px}}
 </style>

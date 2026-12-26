@@ -1,114 +1,94 @@
 
 <script>
   import { createEventDispatcher } from 'svelte';
-  import ImagePicker from '../../components/ImagePicker.svelte';
+  import ImportMedia from '../../components/ImportMedia.svelte';
   import { ContentTypes } from '../../../../core/index.js';
 
   const dispatch = createEventDispatcher();
   export let slide = {};
-  export let runningTime = 0;
 
   const C = ContentTypes;
-  const layouts = ['text-top', 'text-bottom'];
+  const layouts = [
+    { value: 'text-top', label: 'Text on top' },
+    { value: 'text-bottom', label: 'Text on bottom' }
+  ];
 
   $: data = Array.isArray(slide?.data) ? slide.data : [];
-
-  function emitUpdate(patch) {
-    if (!slide) return;
-    dispatch('update', { ...slide, ...patch });
-  }
+  $: titleIndex = data.findIndex(item => item?.name === C.TITLE);
+  $: imageIndex = data.findIndex(item => item?.name === C.IMAGE);
+  $: titleItem = data[titleIndex];
+  $: imageItem = data[imageIndex];
+  $: isSvg = typeof imageItem?.content === 'string' && imageItem.content.toLowerCase().endsWith('.svg');
 
   function updateItem(index, patch) {
-    emitUpdate({
-      data: data.map((item, i) => i === index ? { ...item, ...patch } : item)
-    });
+    if (index < 0) return;
+    const updatedData = data.map((item, i) => i === index ? { ...item, ...patch } : item);
+    dispatch('update', { ...slide, data: updatedData });
   }
 
-  function addItem(name) {
-    if (data.some(item => item.name === name)) return;
-    emitUpdate({
-      data: [...data, { name, content: '', showAt: slide?.start ?? runningTime ?? 0 }]
-    });
-  }
-
-  function removeItem(index) {
-    emitUpdate({ data: data.filter((_, i) => i !== index) });
-  }
-
-  function has(name) {
-    return data.some(item => item.name === name);
-  }
-
-  function useImage(index, slug) {
-    updateItem(index, { content: slug });
-  }
-
-  function setShowAt(index) {
-    updateItem(index, { showAt: runningTime });
+  function updateLayout(event) {
+    dispatch('update', { ...slide, layout: event.currentTarget.value });
   }
 </script>
 
 <div class="editor">
-  <div class="toolbar">
-    <label>Layout</label>
-    <select value={slide?.layout ?? 'text-top'} on:change={e => emitUpdate({ layout: e.currentTarget.value })}>
+  <header>
+    <div class="eyebrow">SLIDE CONTENT</div>
+    <h2>Image with Text</h2>
+    <p>Combine an image with a heading.</p>
+  </header>
+
+  <section class="field-card">
+    <div class="field-heading">
+      <strong>Layout</strong>
+      <span class="hint">Choose text position</span>
+    </div>
+    <select value={slide?.layout ?? 'text-top'} on:change={updateLayout}>
       {#each layouts as layout}
-        <option value={layout}>{layout}</option>
+        <option value={layout.value}>{layout.label}</option>
       {/each}
     </select>
-  </div>
+  </section>
 
-  {#each data as item, i (i)}
-    <section class="item">
-      <header>
-        <strong>{item.name}</strong>
-        <div class="item-controls">
-          <span class="show-label">Show</span>
-          <input class="time" type="number" min="0" step="0.1"
-            value={item.showAt ?? slide?.start ?? 0}
-            on:input={e => updateItem(i, { showAt: Number(e.currentTarget.value) || 0 })}/>
-          <button type="button" class="time-button" title="Use Current Time" on:click={() => setShowAt(i)}>⏱</button>
-          <button type="button" class="remove" on:click={() => removeItem(i)}>Remove</button>
-        </div>
-      </header>
+  <section class="field-card">
+    <div class="field-heading">
+      <strong>Title</strong>
+    </div>
+    <textarea
+      rows="2"
+      value={titleItem?.content ?? ''}
+      on:input={e => updateItem(titleIndex, { content: e.currentTarget.value })}
+      placeholder="Enter slide title"
+    ></textarea>
+  </section>
 
-      {#if item.name === C.IMAGE}
-        <ImagePicker value={item.content ?? ''} onUse={slug => useImage(i, slug)}/>
-      {:else}
-        <label>{item.name === C.TITLE ? 'Title' : 'Caption'}</label>
-        <textarea rows="2" value={item.content ?? ''}
-          on:input={e => updateItem(i, { content: e.currentTarget.value })}></textarea>
+  <section class="field-card">
+    <div class="field-heading">
+      <strong>Image</strong>
+    </div>
+    <div class="image-controls">
+      <ImportMedia on:setMode={event => dispatch('setMode', event.detail)}/>
+      {#if isSvg}
+        <a class="edit-svg" href={`/super/edit/svg?slug=${encodeURIComponent(imageItem.content)}`} target="_blank" rel="noopener noreferrer">✏ Edit SVG ↗</a>
       {/if}
-    </section>
-  {/each}
-
-  <div class="actions">
-    {#if !has(C.TITLE)}
-      <button type="button" on:click={() => addItem(C.TITLE)}>+ Title</button>
-    {/if}
-    {#if !has(C.IMAGE)}
-      <button type="button" on:click={() => addItem(C.IMAGE)}>+ Image</button>
-    {/if}
-    {#if !has(C.CAPTION)}
-      <button type="button" on:click={() => addItem(C.CAPTION)}>+ Caption</button>
-    {/if}
-  </div>
+      <span class="hint">{imageItem?.content || 'No image selected'}</span>
+    </div>
+  </section>
 </div>
 
 <style>
-  .editor{display:grid;gap:10px}
-  .toolbar{display:grid;gap:5px}
-  .item{padding:10px 12px;border:1px solid var(--theme-border);border-radius:6px;display:grid;gap:7px}
-  header{display:flex;justify-content:space-between;align-items:center;gap:10px}
-  header strong{font-size:14px;text-transform:none}
-  .item-controls{display:flex;align-items:center;gap:5px}
-  label,.show-label{font-size:12px;color:var(--theme-text);opacity:.8}
-  .time{width:76px;min-width:76px;padding:3px 5px;text-align:right;background:var(--theme-panel);border:1px solid var(--theme-border);border-radius:3px;color:var(--theme-text)}
-  select,textarea{width:100%;box-sizing:border-box;padding:7px;background:var(--theme-panel);border:1px solid var(--theme-border);border-radius:4px;color:var(--theme-text)}
-  textarea{resize:vertical}
-  button{padding:4px 8px;cursor:pointer}
-  .time-button{background:var(--theme-panel);border:1px solid var(--theme-border);border-radius:3px;color:var(--theme-text)}
-  .remove{margin-left:5px}
-  .actions{display:flex;flex-wrap:wrap;gap:8px}
-  @media(max-width:600px){header{align-items:flex-start;flex-direction:column}.item-controls{width:100%}}
+  .editor{width:100%;max-width:1100px;margin:auto;padding:30px 32px;background:#171f2d;border:1px solid #3b4c65;border-radius:12px;display:flex;flex-direction:column;gap:18px;box-sizing:border-box}
+  header{padding-bottom:18px;border-bottom:1px solid #35445b}
+  .eyebrow{color:#60a5fa;font-size:11px;font-weight:800;letter-spacing:2px;margin-bottom:9px}
+  h2{margin:0;color:#f1f5f9;font-size:24px}
+  header p{margin:7px 0 0;color:#94a3b8;font-size:14px}
+  .field-card{padding:18px 20px;background:#202c3e;border:1px solid #40516b;border-radius:9px;display:flex;flex-direction:column;gap:14px}
+  .field-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .field-heading strong{color:#e2e8f0;font-size:15px}
+  .hint{color:#8192aa;font-size:12px;overflow-wrap:anywhere}
+  select,textarea{width:100%;padding:12px;background:#111a29;color:#f1f5f9;border:1px solid #50627d;border-radius:7px;font:inherit;box-sizing:border-box}
+  textarea{resize:vertical;min-height:65px}
+  .image-controls{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .edit-svg{color:#72b7ff;text-decoration:none;border:1px solid #50627d;border-radius:6px;padding:8px 10px;font-size:12px}
+  @media(max-width:650px){.editor{padding:18px}}
 </style>
