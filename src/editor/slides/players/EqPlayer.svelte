@@ -7,6 +7,8 @@
   export let height = 0;
   export let currentTime = 0;
   export let theme = {};
+  export let background = {};
+  export let backgroundImageUrl = '';
 
   $: lines = Array.isArray(slide?.data) ? slide.data : [];
   $: currentIndex = Math.min(lines.length - 1, Math.floor(Math.max(0, currentTime)));
@@ -14,6 +16,8 @@
   $: currentLine = lines[currentIndex];
   $: sideItems = currentLine?.spItems ?? [];
   $: baseFont = getBaseFont(width, height);
+  $: backgroundColor = background?.backgroundColor ?? '#0c0f18';
+  $: backgroundOpacity = background?.backgroundImageOpacity ?? 0.4;
 </script>
 
 <section class="slide" style={`
@@ -22,8 +26,15 @@
   --panel:${theme.panel ?? '#202938'};
   --border:${theme.border ?? '#35445b'};
   --accent:${theme.accent ?? '#60a5fa'};
-  --background:${theme.background ?? '#101722'};
+  --background:${backgroundColor};
 `}>
+  {#if backgroundImageUrl}
+    <div class="background-image" style={`
+      background-image:url("${backgroundImageUrl}");
+      opacity:${backgroundOpacity};
+    `}></div>
+  {/if}
+
   <div class="eq-layout">
     <div class="equations">
       {#each visibleLines as line, i (currentIndex + i)}
@@ -58,8 +69,9 @@
 </section>
 
 <style>
-.slide{width:100%;height:100%;display:flex;box-sizing:border-box;padding:calc(var(--base-font)*.7);color:var(--text);background:var(--background);overflow:hidden}
-.eq-layout{width:100%;height:100%;min-width:0;min-height:0;display:grid;grid-template-columns:minmax(0,7fr) minmax(0,3fr);gap:calc(var(--base-font)*.6)}
+.slide{position:relative;width:100%;height:100%;display:flex;box-sizing:border-box;padding:calc(var(--base-font)*.7);color:var(--text);background:var(--background);overflow:hidden}
+.background-image{position:absolute;inset:0;background-size:cover;background-position:center;background-repeat:no-repeat;pointer-events:none}
+.eq-layout{position:relative;z-index:1;width:100%;height:100%;min-width:0;min-height:0;display:grid;grid-template-columns:minmax(0,7fr) minmax(0,3fr);gap:calc(var(--base-font)*.6)}
 .equations{min-width:0;min-height:0;overflow-y:auto;display:flex;flex-direction:column;justify-content:flex-start;gap:calc(var(--base-font)*.45);padding:calc(var(--base-font)*.5)}
 .equation-line{flex:0 0 auto;padding:calc(var(--base-font)*.65);border:2px solid var(--border);border-radius:calc(var(--base-font)*.35);background:var(--panel);opacity:.65}
 .equation-line.active{border-color:var(--accent);opacity:1}

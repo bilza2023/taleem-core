@@ -6,22 +6,34 @@
   export let width = 0;
   export let height = 0;
   export let currentTime = 0;
-  export let theme;
+  export let theme = {};
+  export let background = {};
+  export let backgroundImageUrl = '';
 
   $: chart = slide?.data?.find(x => x.name === "chart");
   $: bars = Array.isArray(chart?.content) ? chart.content : [];
   $: maxValue = Math.max(0, ...bars.map(x => Number(x.value) || 0));
   $: visible = currentTime >= (chart?.showAt ?? 0);
   $: baseFont = getBaseFont(width, height);
+  $: backgroundColor = background?.backgroundColor ?? '#0c0f18';
+  $: backgroundOpacity = background?.backgroundImageOpacity ?? 0.4;
 </script>
 
 <section class="slide" style={`
   --base-font:${baseFont}px;
-  --text:${theme.text};
-  --panel:${theme.panel};
-  --border:${theme.border};
-  --accent:${theme.accent};
+  --text:${theme.text ?? '#e5e5e5'};
+  --panel:${theme.panel ?? '#202938'};
+  --border:${theme.border ?? '#35445b'};
+  --accent:${theme.accent ?? '#60a5fa'};
+  --background-color:${backgroundColor};
 `}>
+  {#if backgroundImageUrl}
+    <div class="background-image" style={`
+      background-image:url("${backgroundImageUrl}");
+      opacity:${backgroundOpacity};
+    `}></div>
+  {/if}
+
   <div class="panel">
     <div class="chart">
       {#each bars as bar, i (i)}
@@ -42,8 +54,9 @@
 </section>
 
 <style>
-.slide{width:100%;height:100%;display:flex;justify-content:center;align-items:center;padding:calc(var(--base-font)*1.2);box-sizing:border-box;color:var(--text)}
-.panel{width:min(92%,1200px);height:100%;display:flex;flex-direction:column;box-sizing:border-box}
+.slide{position:relative;width:100%;height:100%;display:flex;justify-content:center;align-items:center;padding:calc(var(--base-font)*1.2);box-sizing:border-box;color:var(--text);background:var(--background-color);overflow:hidden}
+.background-image{position:absolute;inset:0;background-size:cover;background-position:center;background-repeat:no-repeat;pointer-events:none}
+.panel{position:relative;z-index:1;width:min(92%,1200px);height:100%;display:flex;flex-direction:column;box-sizing:border-box}
 .chart{flex:1;min-height:0;width:100%;display:flex;align-items:stretch;justify-content:space-around;gap:calc(var(--base-font)*.8)}
 .group{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;align-items:center}
 .value{flex:0 0 auto;font-size:calc(var(--base-font)*1.2);line-height:1.2;color:var(--text);margin-bottom:calc(var(--base-font)*.4)}
